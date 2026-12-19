@@ -38,12 +38,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
-            git fetch --depth=1 origin gh-pages
-            git reset --mixed FETCH_HEAD
-          fi
           git add --all
-          if git status --porcelain | grep -q .; then
-            git commit -m "Publish Intern Atlas Pages (${GITHUB_SHA::12})"
-            git push origin HEAD:gh-pages
-          fi
+          git commit -m "Publish Intern Atlas Pages (${GITHUB_SHA::12})"
+          git push --force origin HEAD:gh-pages

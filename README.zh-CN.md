@@ -145,7 +145,7 @@ intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json out
 <details>
 <summary>查看三篇摘要示例下的本地工作台截图</summary>
 
-![在本地工作台中搜索三篇摘要示例后的界面](assets/local-workspace.png)
+![在本地工作台中搜索三篇摘要示例后的界面](assets/local-workspace.webp)
 
 </details>
 

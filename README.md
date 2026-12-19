@@ -145,7 +145,7 @@ In `outputs/smoke.json`, *FlashAttention* points to *Attention Is All You Need*.
 <details>
 <summary>Preview the local workspace with the three-abstract sample</summary>
 
-![Local evidence workspace after searching the three-abstract sample for FlashAttention](assets/local-workspace.png)
+![Local evidence workspace after searching the three-abstract sample for FlashAttention](assets/local-workspace.webp)
 
 </details>
 
