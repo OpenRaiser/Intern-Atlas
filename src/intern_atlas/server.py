@@ -237,6 +237,13 @@ def _wrap_doc_page(title: str, body_html: str, *, active: str) -> str:
       border-bottom: 1px solid var(--hairline);
     }}
     .doc-shell th {{ font-weight: 600; color: var(--ink-secondary); border-bottom-width: 1.5px; }}
+    .doc-shell td > a > img {{
+      display: block;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }}
+    .doc-shell td > p {{ margin: 8px 0 4px; line-height: 1.5; }}
+    .doc-shell sub {{ font-size: 12.5px; color: var(--ink-secondary); }}
     .doc-shell blockquote {{
       margin: 18px 0;
       padding: 2px 0 2px 16px;

@@ -17,6 +17,43 @@
 | <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[用自己的论文建图](#用自己的论文建图) | 从 PDF、BibTeX、arXiv 编号或标题摘要列表构建 SQLite 图谱。 |
 | <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[查询公共图谱](#查询在线图谱) | 用命令行查找 FlashAttention，或检索一条方法演变路径。 |
 
+## 网页看板预览
+
+浏览器直接打开即可使用，无需安装或配置密钥：
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention"><img src="assets/preview-hosted-dag.webp" alt="直连 420 万公共论文库的按年份方法演化图" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention">1. 按年份分列的方法谱系图 ↗</a></b><br>沿时间轴追踪论文之间的承继脉络，按 <code>improves</code>、<code>extends</code>、<code>replaces / adapts</code> 与 <code>compares</code> 四类关系着色区分。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1"><img src="assets/preview-bottleneck-mechanism.webp" alt="点击连线查看前序瓶颈与新机制对照" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1">2. 瓶颈 → 机制证据对照 ↗</a></b><br>点击任意有向连线，并排阅读前序方法的局限（Prior bottleneck）、后继论文提出的具体机制（New mechanism）及置信度。</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1"><img src="assets/preview-path-tracing.webp" alt="按住 Shift 点击两端追踪从 ConvNeXt V2 到 VGG 的多跳最短路径" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1">3. 多跳最短路径追踪（Shift + 点击）↗</a></b><br>选中起点后按住 <code>Shift</code> 点击终点（如从 ConvNeXt V2 回溯 VGG），自动高亮最短演化链并逐跳列出每一步的改进要点。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=pifold"><img src="assets/preview-paper-neighborhood.webp" alt="搜索具体论文名 PiFold 自动锚定代表作并展开上下游邻域" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=pifold">4. 代表作锚定邻域探索（示例：PiFold）↗</a></b><br>输入具体模型或论文名，自动定位代表作并展开上游先驱（GVP、ProteinMPNN）与下游演进（KW-Design、Bridge-IF、ProtInvTree）。</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges"><img src="assets/preview-typed-links.webp" alt="多脉络同屏对照与右侧带类型关系列表" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges">5. 多脉络同屏与有向关系筛选 ↗</a></b><br>在同一画布对照并行研究分支，右侧切换 <code>Papers</code>、<code>Links</code>、<code>Methods</code> 与 <code>Timeline</code> 按关系或方法名检索高亮。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1"><img src="assets/preview-agent-export.webp" alt="研究智能体上下文预览与 JSON、CSV、Markdown、BibTeX 导出" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1">6. 智能体证据上下文与多格式导出 ↗</a></b><br>自动生成带论文 ID 与演化边的 Prompt 上下文（含字符与 Token 估算），支持一键复制或导出 JSON、CSV、Markdown 与 BibTeX（<code>.bib</code>）。</sub></p>
+    </td>
+  </tr>
+</table>
+
 ## 快速开始
 
 **安装。** 需要 Python 3.10 或更高版本。macOS 和 Linux 用户在 Bash 中运行：

@@ -3649,17 +3649,107 @@ INDEX_HTML = r"""<!doctype html>
       else if (evt.key === '0') { fitCamera(); schedulePositionUpdate(); }
     });
 
-    setMode('balanced', true);
-    if (HOSTED_ONLY_MODE) {
-      setSource('hosted');
-      updateExportButtons();
-      loadStaticPresets();
-      runEvidenceSearch();
-    } else {
-      setSource('local');
-      updateExportButtons();
-      loadStats().catch(showMessage).finally(runEvidenceSearch);
+    function autoHighlightLongestLocalChain() {
+      const edges = state.edges || [];
+      if (!edges.length) return;
+      // DAG longest directed evolution path within loaded subgraph (older = target -> newer = source)
+      const outs = new Map();
+      const nodes = new Set();
+      edges.forEach((e) => {
+        if (e.edge_type === 'compares') return;
+        nodes.add(e.target_paper_id);
+        nodes.add(e.source_paper_id);
+        if (!outs.has(e.target_paper_id)) outs.set(e.target_paper_id, []);
+        outs.get(e.target_paper_id).push(e);
+      });
+      let bestChain = [];
+      const memo = new Map();
+      function dfs(u, visiting) {
+        if (memo.has(u)) return memo.get(u);
+        visiting.add(u);
+        let best = [];
+        for (const e of (outs.get(u) || [])) {
+          const v = e.source_paper_id;
+          if (visiting.has(v)) continue;
+          const tail = dfs(v, visiting);
+          const cand = [e, ...tail];
+          if (cand.length > best.length) best = cand;
+        }
+        visiting.delete(u);
+        memo.set(u, best);
+        return best;
+      }
+      nodes.forEach((n) => {
+        const ch = dfs(n, new Set());
+        if (ch.length > bestChain.length) bestChain = ch;
+      });
+      if (bestChain.length >= 2) {
+        const fromId = bestChain[0].target_paper_id;
+        const toId = bestChain[bestChain.length - 1].source_paper_id;
+        state.pathEdges = bestChain;
+        state.pathNodeIds = new Set([fromId, toId]);
+        state.pathEdgeKeys = new Set();
+        bestChain.forEach((h) => {
+          state.pathNodeIds.add(h.source_paper_id);
+          state.pathNodeIds.add(h.target_paper_id);
+          state.pathEdgeKeys.add(edgeKeyOf(h));
+        });
+        state.pathMeta = { fromId, toId, direction: 'evolution', elapsedMs: 1, addedCount: 0 };
+        $('pathBar').classList.add('is-open');
+        $('pathFromSelect').value = fromId;
+        $('pathToSelect').value = toId;
+        state.selection = { kind: 'path' };
+        updateVisualStates();
+        renderSummaryAndFilters();
+        renderReader();
+      }
     }
+
+    async function applyPostBootUrlActions(sp) {
+      if (sp.get('from') && sp.get('to')) {
+        await runPathTrace(sp.get('from'), sp.get('to'), sp.get('dir') || 'evolution');
+      } else if (sp.get('path') === '1') {
+        autoHighlightLongestLocalChain();
+      } else if (sp.get('select_edge') === '1' && state.edges.length) {
+        const bestEdge = state.edges.find((e) => e.edge_type === 'improves' && e.bottleneck && e.mechanism)
+          || state.edges.find((e) => e.bottleneck && e.mechanism)
+          || state.edges[0];
+        if (bestEdge) selectEdge(edgeKeyOf(bestEdge));
+      } else if (sp.get('export') === '1') {
+        renderContextPreview();
+        $('exportPopover').classList.add('is-open');
+      }
+    }
+
+    (function boot() {
+      const sp = new URLSearchParams(window.location.search || '');
+      const urlMode = sp.get('mode');
+      setMode(modePresets[urlMode] ? urlMode : 'balanced', true);
+      if (HOSTED_ONLY_MODE) {
+        setSource('hosted');
+      } else {
+        setSource(sp.get('source') === 'hosted' ? 'hosted' : 'local');
+      }
+      if (sp.get('q')) {
+        $('query').value = sp.get('q');
+      }
+      const urlTab = sp.get('tab');
+      if (['papers', 'edges', 'methods', 'timeline'].includes(urlTab)) {
+        state.activeTab = urlTab;
+        document.querySelectorAll('.reader-tabs button').forEach((x) => {
+          x.classList.toggle('is-active', x.dataset.tab === urlTab);
+        });
+      }
+      updateExportButtons();
+      if (HOSTED_ONLY_MODE) {
+        loadStaticPresets();
+        runEvidenceSearch().then(() => applyPostBootUrlActions(sp));
+      } else {
+        loadStats().catch(showMessage).finally(() => {
+          runEvidenceSearch().then(() => applyPostBootUrlActions(sp));
+        });
+      }
+    })();
   </script>
 </body>
 </html>"""

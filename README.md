@@ -17,6 +17,43 @@
 | <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[Map your own papers](#build-from-your-own-papers) | Build a SQLite graph from PDFs, BibTeX, arXiv IDs, or title and abstract lists. |
 | <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[Query the public graph](#query-the-hosted-graph) | Look up FlashAttention or retrieve an evolution chain with the CLI. |
 
+## Web explorer
+
+Open directly in a browser — no install or API key needed:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention"><img src="assets/preview-hosted-dag.webp" alt="Time-aligned method lineage DAG on the hosted 4.2M-paper graph" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention">1. Time-Aligned Method Lineage DAG ↗</a></b><br>Follow how papers build on earlier work across years, color-coded by <code>improves</code>, <code>extends</code>, <code>replaces / adapts</code>, and <code>compares</code>.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1"><img src="assets/preview-bottleneck-mechanism.webp" alt="Bottleneck to mechanism evidence inspector for a selected link" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1">2. Bottleneck → Mechanism Inspector ↗</a></b><br>Click any directed link to read the prior limitation alongside the mechanism introduced by the later paper and its confidence score.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1"><img src="assets/preview-path-tracing.webp" alt="Multi-hop shortest evolution path traced from ConvNeXt V2 back to VGG" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1">3. Multi-Hop Path Tracing (Shift + Click) ↗</a></b><br>Select a paper and <code>Shift</code>-click another (such as ConvNeXt V2 back to VGG) to isolate the shortest chain and inspect each step.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=pifold"><img src="assets/preview-paper-neighborhood.webp" alt="Paper-anchored neighborhood around PiFold in protein inverse folding" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=pifold">4. Paper-Anchored Neighborhood (e.g. PiFold) ↗</a></b><br>Search a specific paper or model name to center on the landmark work and map its precursors (GVP, ProteinMPNN) and follow-ups (KW-Design, Bridge-IF).</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges"><img src="assets/preview-typed-links.webp" alt="Multi-lineage atlas and typed relationship list with confidence scores" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges">5. Multi-Lineage View &amp; Typed Link Browser ↗</a></b><br>Compare parallel research threads on one canvas and switch between <code>Papers</code>, <code>Links</code>, <code>Methods</code>, and <code>Timeline</code>.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1"><img src="assets/preview-agent-export.webp" alt="Grounded prompt context preview and JSON, CSV, Markdown, BibTeX export" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1">6. Grounded Agent Context &amp; Export ↗</a></b><br>Preview prompt context with paper IDs and typed links, copy it for a research agent, or download JSON, CSV, Markdown, and BibTeX (<code>.bib</code>).</sub></p>
+    </td>
+  </tr>
+</table>
+
 ## Quick start
 
 **Install.** Use Python 3.10 or later. On macOS or Linux, run these commands in Bash.
