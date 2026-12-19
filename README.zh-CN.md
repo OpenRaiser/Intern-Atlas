@@ -6,17 +6,6 @@
 
 <p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">浏览图谱 ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">网页看板 ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">论文</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">数据集</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API 文档</a></p>
 
-<p align="center"><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour-zh.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/workspace-tour-zh-cover.png"><img src="assets/workspace-tour-zh.webp" width="900" alt="FlashAttention 的论文线索：检索、查看候选关系、导出 Markdown。"></picture></a><br><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour-zh.mp4">播放 1080p 有声版（23 秒）</a></p>
-
----
-
-| 你想做什么 | 可以看到什么 |
-| --- | --- |
-| <img src="assets/index-lineage.svg" alt="" width="22"> &nbsp;[追溯一个方法的来路](#案例从-convnext-v2-到-vgg) | 三种搜索方法，哪一种能从 ConvNeXt V2 找回 VGG？ |
-| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[试试 23 篇论文示例](#快速开始) | 用随附数据建一张本地图谱，在浏览器里查看。无需 API 密钥。 |
-| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[用自己的论文建图](#用自己的论文建图) | 从 PDF、BibTeX、arXiv 编号或标题摘要列表构建 SQLite 图谱。 |
-| <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[查询公共图谱](#查询在线图谱) | 用命令行查找 FlashAttention，或检索一条方法演变路径。 |
-
 ## 网页看板预览
 
 浏览器直接打开即可使用，无需安装或配置密钥：

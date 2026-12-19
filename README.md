@@ -6,17 +6,6 @@
 
 <p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">Browse the atlas ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">Web explorer ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">Paper</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">Dataset</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API docs</a></p>
 
-<p align="center"><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/workspace-tour-cover.png"><img src="assets/workspace-tour.webp" width="900" alt="Follow FlashAttention through the paper index, inspect a candidate link, and export Markdown."></picture></a><br><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour.mp4">Watch with sound · 1080p · 23 seconds</a></p>
-
----
-
-| Explore the atlas | What you’ll find |
-| --- | --- |
-| <img src="assets/index-lineage.svg" alt="" width="22"> &nbsp;[Follow a method back in time](#case-study-from-convnext-v2-to-vgg) | Which of three searches traces ConvNeXt V2 back to VGG? |
-| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[Try the 23-paper sample](#quick-start) | Build a local graph from bundled records and inspect it in the browser. No API key needed. |
-| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[Map your own papers](#build-from-your-own-papers) | Build a SQLite graph from PDFs, BibTeX, arXiv IDs, or title and abstract lists. |
-| <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[Query the public graph](#query-the-hosted-graph) | Look up FlashAttention or retrieve an evolution chain with the CLI. |
-
 ## Web explorer
 
 Open directly in a browser — no install or API key needed:
