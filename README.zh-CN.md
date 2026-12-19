@@ -75,6 +75,12 @@ pip install -e ./Intern-Atlas
 }
 ```
 
+**内置 6 个 MCP 工具**：`intern_atlas_evidence_context` · `intern_atlas_search_papers` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path`。
+
+**示例提示词**：
+- **追溯方法演进脉络并写 Related Work**：*「帮我查一下 `FlashAttention` 是如何从 `Transformer` 演进过来的，列出每一跳的前序瓶颈（bottleneck）与新机制（mechanism），再导出带引用的 Related Work 段落和 BibTeX。」*
+- **围绕代表作做邻域调研与切入点发现**：*「以蛋白质逆折叠代表作 `PiFold` 为锚点展开上下游邻域，对比它的上游先驱（GVP、ProteinMPNN）与后续改进工作各自解决了什么瓶颈，再帮我找两个尚未被解决的研究切入点。」*
+
 ## 快速开始
 
 **安装。** 需要 Python 3.10 或更高版本。macOS 和 Linux 用户在 Bash 中运行：

@@ -75,6 +75,12 @@ pip install -e ./Intern-Atlas
 }
 ```
 
+**6 Built-in MCP Tools**: `intern_atlas_evidence_context` · `intern_atlas_search_papers` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path`.
+
+**Example Prompts**:
+- **Trace method lineage & draft Related Work**: *"Trace how `FlashAttention` evolved from `Transformer`, listing each hop's prior bottleneck and new mechanism with confidence scores, then draft a grounded Related Work paragraph with BibTeX."*
+- **Anchor neighborhood survey & gap finding**: *"Expand the paper neighborhood around `PiFold` in protein inverse folding, compare its precursors (GVP, ProteinMPNN) against follow-up works by bottleneck and mechanism, and highlight two open trade-offs."*
+
 ## Quick start
 
 **Install.** Use Python 3.10 or later. On macOS or Linux, run these commands in Bash.
