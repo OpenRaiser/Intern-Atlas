@@ -394,6 +394,18 @@ SGT-MCTS 从每个种子节点分别向前、向后各迭代 200 次，再将两
 
 想亲自追一条方法谱系，可以从[在线演化链与证据查询](#查询在线图谱)开始。
 
+## 引用
+
+```bibtex
+@inproceedings{wu2026internatlas,
+  title={Intern-Atlas: A Methodological Evolution Graph as Research Infrastructure for {AI} Scientists},
+  author={Yujun Wu and Dongxu Zhang and Xinchen Li and Yiling Duan and Jinhang Xu and Yumou Liu and Jiabao Pan and Qiyuan Zhu and Xuanhe Zhou and Jingxuan Wei and Siyuan Li and Jintao Chen and Conghui He and Cheng Tan},
+  booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+  year={2026},
+  url={https://openreview.net/forum?id=PBFQonL9J2}
+}
+```
+
 ## 许可证
 
 本工具包采用 [MIT 许可证](LICENSE)。

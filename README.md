@@ -394,6 +394,18 @@ In the separate blind expert comparison, the authors report an **81% overall win
 
 To explore a lineage, try the [hosted chain and evidence queries](#query-the-hosted-graph).
 
+## Citation
+
+```bibtex
+@inproceedings{wu2026internatlas,
+  title={Intern-Atlas: A Methodological Evolution Graph as Research Infrastructure for {AI} Scientists},
+  author={Yujun Wu and Dongxu Zhang and Xinchen Li and Yiling Duan and Jinhang Xu and Yumou Liu and Jiabao Pan and Qiyuan Zhu and Xuanhe Zhou and Jingxuan Wei and Siyuan Li and Jintao Chen and Conghui He and Cheng Tan},
+  booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+  year={2026},
+  url={https://openreview.net/forum?id=PBFQonL9J2}
+}
+```
+
 ## License
 
 The toolkit is distributed under the [MIT License](LICENSE).
