@@ -43,6 +43,38 @@ Open directly in a browser — no install or API key needed:
   </tr>
 </table>
 
+## Use in Your AI Agent
+
+<p>
+  <img src="assets/icons/claudecode-color.svg" width="18" height="18" alt="Claude Code" /> <b>Claude Code</b> &nbsp;·&nbsp;
+  <img src="assets/icons/codex-color.svg" width="18" height="18" alt="Codex" /> <b>Codex</b> &nbsp;·&nbsp;
+  <img src="assets/icons/deepseek-color.svg" width="18" height="18" alt="DSH" /> <b>DSH</b> &nbsp;·&nbsp;
+  <img src="assets/icons/antigravity-color.svg" width="18" height="18" alt="AGY" /> <b>AGY</b> &nbsp;·&nbsp;
+  <img src="assets/icons/workbuddy-color.svg" width="18" height="18" alt="WorkBuddy" /> <b>WorkBuddy</b>
+</p>
+
+Just send this prompt to your agent (requires Python `≥ 3.10`, no API key needed for the hosted graph):
+
+> Clone `https://github.com/OpenRaiser/Intern-Atlas`, install it, set up its MCP server (`intern-atlas mcp --remote` for the hosted graph) following the repo instructions, and verify it works.
+
+Or install manually and register the MCP server (replace `--remote` with `--db /path/to/outputs/curated.db` for a local SQLite graph):
+
+```bash
+git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
+pip install -e ./Intern-Atlas
+```
+
+```json
+{
+  "mcpServers": {
+    "intern-atlas": {
+      "command": "intern-atlas",
+      "args": ["mcp", "--remote"]
+    }
+  }
+}
+```
+
 ## Quick start
 
 **Install.** Use Python 3.10 or later. On macOS or Linux, run these commands in Bash.

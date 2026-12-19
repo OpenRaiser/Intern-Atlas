@@ -43,6 +43,38 @@
   </tr>
 </table>
 
+## 在你的 AI 助手中使用
+
+<p>
+  <img src="assets/icons/claudecode-color.svg" width="18" height="18" alt="Claude Code" /> <b>Claude Code</b> &nbsp;·&nbsp;
+  <img src="assets/icons/codex-color.svg" width="18" height="18" alt="Codex" /> <b>Codex</b> &nbsp;·&nbsp;
+  <img src="assets/icons/deepseek-color.svg" width="18" height="18" alt="DSH" /> <b>DSH</b> &nbsp;·&nbsp;
+  <img src="assets/icons/antigravity-color.svg" width="18" height="18" alt="AGY" /> <b>AGY</b> &nbsp;·&nbsp;
+  <img src="assets/icons/workbuddy-color.svg" width="18" height="18" alt="WorkBuddy" /> <b>WorkBuddy</b>
+</p>
+
+直接把下面这句话发给你的 Agent 即可自动接入（需 Python `≥ 3.10`，直连在线图谱免 API Key）：
+
+> 帮我把 `https://github.com/OpenRaiser/Intern-Atlas` 克隆到本地安装好，并按仓库说明配好 MCP 服务（默认 `intern-atlas mcp --remote` 直连在线图谱），测通后告诉我。
+
+也可以手动安装并配置 MCP（接入本地自建图谱时，把 `--remote` 换为 `--db /path/to/outputs/curated.db`）：
+
+```bash
+git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
+pip install -e ./Intern-Atlas
+```
+
+```json
+{
+  "mcpServers": {
+    "intern-atlas": {
+      "command": "intern-atlas",
+      "args": ["mcp", "--remote"]
+    }
+  }
+}
+```
+
 ## 快速开始
 
 **安装。** 需要 Python 3.10 或更高版本。macOS 和 Linux 用户在 Bash 中运行：
