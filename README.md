@@ -4,7 +4,7 @@
 
 <p align="center">Trace how a research method evolved through the papers that shaped it.</p>
 
-<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">Browse the atlas ↗</a></strong> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">Paper</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">Dataset</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API docs</a></p>
+<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">Browse the atlas ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">Web explorer ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">Paper</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">Dataset</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API docs</a></p>
 
 <p align="center"><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/workspace-tour-cover.png"><img src="assets/workspace-tour.webp" width="900" alt="Follow FlashAttention through the paper index, inspect a candidate link, and export Markdown."></picture></a><br><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour.mp4">Watch with sound · 1080p · 23 seconds</a></p>
 
@@ -13,8 +13,8 @@
 | Explore the atlas | What you’ll find |
 | --- | --- |
 | <img src="assets/index-lineage.svg" alt="" width="22"> &nbsp;[Follow a method back in time](#case-study-from-convnext-v2-to-vgg) | Which of three searches traces ConvNeXt V2 back to VGG? |
-| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[Try the three-abstract sample](#quick-start) | Build a local graph and inspect its one candidate link. No API key needed. |
-| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[Map your own papers](#build-from-your-own-papers) | Build a SQLite graph from PDFs or a list of titles and abstracts. |
+| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[Try the 23-paper sample](#quick-start) | Build a local graph from bundled records and inspect it in the browser. No API key needed. |
+| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[Map your own papers](#build-from-your-own-papers) | Build a SQLite graph from PDFs, BibTeX, arXiv IDs, or title and abstract lists. |
 | <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[Query the public graph](#query-the-hosted-graph) | Look up FlashAttention or retrieve an evolution chain with the CLI. |
 
 ## Quick start
@@ -43,7 +43,28 @@ From the repository root in this PowerShell session, replace the CLI executable 
 
 </details>
 
-**Build the graph.** Start with a fresh `outputs/smoke.db` and the [three sample abstracts](examples/papers.txt). The `--no-llm` option uses local rules and needs no API key.
+**Build the graph.** The [sample file](examples/curated_lineage.json) lists 23 papers, their methods and the links between them. Use a fresh `outputs/curated.db` for this example.
+
+```bash
+intern-atlas build --input examples/curated_lineage.json --out outputs/curated.db --json outputs/curated.json --no-llm --max-pairs 0
+```
+
+`--no-llm` skips model calls, so you don’t need an API key. `--max-pairs 0` tells the builder to use only the links in the file.
+
+> **Expected result**　23 papers · 25 method entries · 26 links.
+
+**Start the workspace.**
+
+```bash
+intern-atlas serve --db outputs/curated.db --host 127.0.0.1 --port 8000
+```
+
+Keep the server running and open [the local workspace](http://127.0.0.1:8000/). Click the search box and pick **Vision backbones**. Select **ConvNeXt V2**, then hold `Shift` and click **VGG** to trace the path through ConvNeXt and ResNet.
+
+Click a link to read the sample’s notes on the problem and how the later paper addressed it. You can copy the context or download JSON, CSV, Markdown and BibTeX under **Export**.
+
+<details>
+<summary>Try the rules on three abstracts</summary>
 
 <p align="center"><a href="examples/papers.txt"><picture><source media="(max-width: 600px)" srcset="assets/sample-index-mobile.webp"><img src="assets/sample-index.webp" width="800" alt="Sample abstracts: Attention Is All You Need (2017), LoRA (2021), and FlashAttention (2022)."></picture></a></p>
 
@@ -51,36 +72,16 @@ From the repository root in this PowerShell session, replace the CLI executable 
 intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json outputs/smoke.json --no-llm
 ```
 
-> **Expected result**　3 papers · 5 method entries · 1 candidate edge.
+With a new `outputs/smoke.db`, you get 3 papers, 4 method entries and 1 candidate link. The rules also pick up `Memory-Efficient Exact Attention`, a phrase in the FlashAttention title.
 
-In `outputs/smoke.json`, the FlashAttention paper points to *Attention Is All You Need*. The two records share the extracted method name `Transformer`, which triggers the heuristic label `extends`.
-
-<details>
-<summary>Inspect the extracted methods and edge</summary>
-
-Run these commands from the repository root after building the sample.
-
-```bash
-python -c "import json; g=json.load(open('outputs/smoke.json', encoding='utf-8')); print([m['canonical_name'] for m in g['methods']])"
-python -c "import json; g=json.load(open('outputs/smoke.json', encoding='utf-8')); print(g['edges'][0])"
-```
-
-The uppercase-name rule also picks up the conference name `ICLR`. The candidate edge scores **0.61** from overlap in method names, titles and abstracts, using `min(0.65, 0.35 + score / 20)`. The heuristic supplies fixed text for the bottleneck and mechanism fields. [Candidate selection and scoring](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L202)
+In `outputs/smoke.json`, *FlashAttention* points to *Attention Is All You Need*. The papers share the method name `Transformer`, so the rule labels the link `extends` (score 0.61). The bottleneck and mechanism fields contain fixed text.
 
 </details>
 
-**Start the workspace.**
-
-```bash
-intern-atlas serve --db outputs/smoke.db --host 127.0.0.1 --port 8000
-```
-
-Keep the server running and open [the local workspace](http://127.0.0.1:8000/). Enter `FlashAttention` and select **Run evidence search**. The sample returns two papers connected by one edge. Select a paper to inspect its neighborhood, or export the result as JSON, CSV or Markdown.
-
 <details>
-<summary>Preview the local workspace with the sample graph</summary>
+<summary>Preview the local workspace with the three-abstract sample</summary>
 
-![Local evidence workspace after searching the bundled sample for FlashAttention](assets/local-workspace.png)
+![Local evidence workspace after searching the three-abstract sample for FlashAttention](assets/local-workspace.png)
 
 </details>
 
@@ -113,21 +114,24 @@ The builder extracts method names, selects up to 120 candidate pairs by word ove
 
 For fallback models, set `S4S_LLM_MODELS` to a comma-separated list such as `model-a,model-b,model-c`.
 
-**From a folder of PDFs** — the example reads up to eight pages per paper.
+**From a folder of PDFs.** This example reads up to eight pages per paper and makes up to six model requests at a time. On later runs, the builder reuses saved responses for matching papers and pairs.
 
 ```bash
 intern-atlas build \
   --pdf-dir ./papers \
   --out outputs/local_graph.db \
   --json outputs/local_graph.json \
-  --max-pdf-pages 8
+  --max-pdf-pages 8 \
+  --concurrency 6 \
+  --cache-dir outputs/cache
 ```
 
-**Alternative input: titles and abstracts.** Choose this build or the PDF build above for the same output path.
+**From BibTeX, arXiv IDs, or text files.**
 
 ```bash
 intern-atlas build \
-  --input examples/papers.txt \
+  --input refs.bib \
+  --arxiv 1706.03762 --arxiv 2205.14135 \
   --out outputs/local_graph.db \
   --json outputs/local_graph.json
 ```
@@ -135,22 +139,25 @@ intern-atlas build \
 | Input | Expected layout |
 | --- | --- |
 | PDF | A directory of papers passed to `--pdf-dir` |
+| BibTeX (`.bib`) | `@inproceedings` or `@article` entries passed to `--input` |
+| arXiv (`--arxiv`) | One or more arXiv IDs or URLs fetched from the arXiv Atom API |
 | TXT | Repeated `Title:`, `Year:` and `Abstract:` blocks |
-| JSON / JSONL | Paper records with fields such as `paper_id`, `title`, `abstract`, `year`, `authors` and `venue` |
+| JSON | Paper records with optional per-paper `methods` and top-level `edges` |
+| JSONL | One paper record per line with optional `methods` |
 | CSV | At least `title` and `abstract` columns |
 
-Use a fresh `--out` path for a clean build. Reusing a database can retain records from previous inputs. Add `--json` for a portable export. [Local graph builder guide](docs/LOCAL_GRAPH_BUILDER.md)
+Use a fresh `--out` path for a clean build. Pass `--cache-dir` to reuse saved model responses across runs, and `--json` to write a JSON copy alongside the database. [Local graph builder guide](docs/LOCAL_GRAPH_BUILDER.md)
 
 <details>
 <summary><strong>Inside the SQLite graph</strong></summary>
 
 | Table | What you can trace |
 | --- | --- |
-| `papers` | Source papers and their metadata |
-| `methods` | Normalized method names extracted from the corpus |
-| `method_aliases` | Normalized lookup keys and display names recorded from local method mentions |
+| `papers` / `papers_fts` | Source papers, metadata and full-text search index |
+| `methods` / `methods_fts` | Normalized method names and method lookup index |
+| `method_aliases` | Normalized lookup keys and display names from local method mentions |
 | `paper_methods` | Which papers introduce, use, extend or compare a method |
-| `citations` | How papers build on one another through relationships such as `extends`, `improves`, `replaces`, `adapts`, `combines` and `uses_component` |
+| `citations` | Typed links between papers (`extends`, `improves`, `replaces`, `adapts`, `combines`, `uses_component`, `compares`) |
 
 </details>
 
@@ -165,7 +172,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/evidence/context" \
   -d '{"query":"FlashAttention","mode":"balanced"}'
 ```
 
-On the bundled sample, `papers` contains two records and `method_edges` contains their inferred link. Use `suggested_prompt_context` for the text prepared for a research agent. On your own corpus, add filters such as `year_from` or limits such as `max_papers` to the request.
+The query returns five papers in `papers` and five links in `method_edges`. The link from *FlashAttention* to *Attention Is All You Need* carries the label `improves` from the sample file. `suggested_prompt_context` gives a text summary of the results. On your own corpus, add filters such as `year_from` or limits such as `max_papers` to the request.
 
 To switch to a database you built from your own papers, stop the sample server with Ctrl+C in its original terminal. Then run:
 
@@ -190,15 +197,36 @@ Use the versioned endpoints when connecting an LLM or research agent.
 
 | Request | Purpose |
 | --- | --- |
+| `GET /api/v1/health` | Check the local API and whether the full-text index is present |
 | `POST /api/v1/evidence/context` | Assemble evidence for a research query |
-| `GET /api/v1/methods/search` | Resolve a method name |
+| `GET /api/v1/methods/search` | Look up a method name |
 | `GET /api/v1/evolution/edges` | Find relationships between papers |
-| `GET /api/v1/papers/{paper_id}/neighborhood` | Explore the papers around one result |
-| `GET /api/v1/llm/tools` | Inspect the available tools |
+| `GET /api/v1/papers/{paper_id}/neighborhood` | Inspect incoming and outgoing links around one paper |
+| `GET /api/v1/papers/{paper_id}/ancestry` | Follow outgoing links to earlier papers |
+| `GET /api/v1/papers/{paper_id}/branch` | Follow incoming links to later papers |
+| `GET /api/v1/path` | Find the shortest path between two papers |
+| `GET /api/v1/llm/tools` | Inspect the machine-readable tool manifest |
 
 Retrieval controls include mode, year range, edge type, method, graph depth and limits on papers and edges. [LLM tool integration guide](docs/LLM_TOOL_INTEGRATION.md)
 
 </details>
+
+### Query the graph with MCP
+
+The MCP server communicates over standard input and output. If your client uses `mcpServers`, set the database path in this example to the absolute path of `outputs/curated.db`.
+
+```json
+{
+  "mcpServers": {
+    "intern-atlas": {
+      "command": "intern-atlas",
+      "args": ["mcp", "--db", "/path/to/outputs/curated.db"]
+    }
+  }
+}
+```
+
+If your client can’t find `intern-atlas`, set `command` to the executable’s full path. Use `tools/list` to see the six tools. To query the hosted graph, set `args` to `["mcp", "--remote"]`.
 
 ## Query the hosted graph
 
@@ -246,7 +274,7 @@ export INTERN_ATLAS_API_KEY="YOUR_ATLAS_API_KEY"
 
 To override the endpoint once, pass `--base-url` after the remote subcommand, for example `intern-atlas remote health --base-url https://your-host.example.com/api`. If the public demo returns an upstream error, point the client at your own deployment.
 
-In the local workspace, choose **Hosted API** in the sidebar and enter the base URL and optional key. The workspace sends requests through the local FastAPI proxy. To use that proxy directly, run the local server and call:
+In the local workspace, switch the source to **Hosted** in the header, then open **Filters** to enter the base URL and optional key. The workspace sends requests through the local FastAPI proxy. To use that proxy directly, run the local server and call:
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
@@ -262,7 +290,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
 
 ## How the research graph works
 
-<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="assets/resnet-excerpt.svg" width="850" alt="The ResNet abstract opens with “Deeper neural networks are more difficult to train.”"></a></p>
+<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="assets/resnet-excerpt.svg" width="680" alt="The ResNet abstract opens with “Deeper neural networks are more difficult to train.”"></a></p>
 
 ### Which graph are you inspecting?
 
@@ -292,7 +320,7 @@ At a method with several eligible neighbors, SGT-MCTS balances promising routes 
 
 For example, take two hypothetical edges with confidence 0.8 and the same UCT score. A two-year gap contributes **0.40** to selection. A five-year gap contributes **0.32**. The preference can change which branch gets explored first. Because the time prior was calibrated on post-2015 AI work, a field with longer research cycles could warrant different weights. [Selection rule](https://arxiv.org/html/2604.28158v2#S3.SS3.SSS1) · [Parameters](https://arxiv.org/html/2604.28158v2#A2)
 
-![With equal confidence and UCT scores, a two-year gap adds 0.40 and a five-year gap adds 0.32.](assets/branch-choice.png)
+<p align="center"><img src="assets/branch-choice.png" width="620" alt="With equal confidence and UCT scores, a two-year gap adds 0.40 and a five-year gap adds 0.32."></p>
 
 SGT-MCTS runs 200 iterations per seed in each direction. It joins backward and forward paths and ranks them by length, mean edge confidence and visit count. To explore another route at a fork, it masks edges already covered and searches again with half the budget. [Search procedure](https://arxiv.org/html/2604.28158v2#A2)
 
@@ -300,7 +328,7 @@ SGT-MCTS runs 200 iterations per seed in each direction. It joins backward and f
 
 **Start from ConvNeXt V2. Can you trace it back to VGG?** Three searches start from the same method. Beam search reaches ResNet via Highway Networks and recovers ResNeXt, ConvNeXt and ConvNeXt V2. Its path omits VGG. Random walk finds ResNet and misses ResNeXt. SGT-MCTS recovers all five reference methods in order. [ConvNet case study, Table 8](https://arxiv.org/html/2604.28158v2#A5.T8)
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/search-scorecard.png"><img src="assets/search-scorecard.webp" width="100%" alt="Reference methods recovered in the ConvNeXt V2 case: SGT-MCTS five of five, beam search four, random walk three. Extra results are omitted."></picture>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/search-scorecard.png"><img src="assets/search-scorecard.webp" width="460" alt="Reference methods recovered in the ConvNeXt V2 case: SGT-MCTS five of five, beam search four, random walk three. Extra results are omitted."></picture></p>
 
 Each blue mark is a match to one of the five reference methods. The SGT-MCTS path also includes Caffe before VGG and a downstream recognition paper after ConvNeXt V2.
 

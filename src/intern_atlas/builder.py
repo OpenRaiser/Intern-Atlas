@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
+import os
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .db import export_json, write_graph
-from .io import load_records
+from .io import fetch_arxiv_records, load_predefined_edges, load_records
 from .llm import LLMClient, llm_configured
 from .models import MethodMention, PaperRecord, RelationEdge
 from .util import (
@@ -22,6 +26,27 @@ from .util import (
     to_float,
     tokens,
 )
+
+HEURISTIC_METHOD_STOPWORDS = {
+    "ICLR", "NEURIPS", "NIPS", "ICML", "CVPR", "ICCV", "ECCV", "ACL", "EMNLP",
+    "NAACL", "AAAI", "IJCAI", "KDD", "WWW", "SIGIR", "WACV", "COLM", "ARXIV",
+    "IEEE", "ACM", "GPU", "GPUS", "CPU", "CPUS", "TPU", "TPUS", "HBM", "SRAM",
+    "DRAM", "VRAM", "RAM", "ROM", "CUDA", "SIMD", "API", "APIS", "PDF", "URL",
+    "HTTP", "HTTPS", "JSON", "JSONL", "CSV", "SQL", "HTML", "XML", "RGB", "FPS",
+    "SOTA", "LLM", "LLMS", "VLM", "VLMS", "MLLM", "NLP", "ASR", "OCR", "TTS",
+    "FP16", "FP32", "FP8", "BF16", "INT8", "INT4", "FLOP", "FLOPS", "MACS",
+    "MIT", "CMU", "ETH", "USA", "DOI", "ISBN", "ISSN", "THE", "AND", "FOR",
+    "WITH", "FROM", "THIS", "THAT", "OUR", "ITS", "NEW", "VIA", "ALL", "TWO",
+    "ONE", "THREE", "FOUR", "FIVE", "LARGE", "DEEP", "FAST", "HIGH", "LOW",
+    "BENCHMARK", "DATASET", "MODEL", "MODELS", "METHOD", "METHODS", "PAPER",
+}
+
+KNOWN_MIXED_CASE_METHODS = {
+    "LoRA", "QLoRA", "DoRA", "ResNet", "DenseNet", "AlexNet", "ConvNeXt",
+    "Transformer", "FlashAttention", "RingAttention", "DeepSeek", "InstructGPT",
+    "ImageNet", "Word2Vec", "RoBERTa", "DeBERTa", "DistilBERT", "CodeLlama",
+    "Mistral", "Mamba", "SwiGLU", "RoPE", "ALiBi", "PageAttention", "PagedAttention",
+}
 
 
 @dataclass
@@ -44,6 +69,48 @@ class BuildResult:
         }
 
 
+def _cache_read(cache_dir: Path | None, namespace: str, key_material: str) -> dict[str, Any] | None:
+    if cache_dir is None:
+        return None
+    digest = hashlib.sha1(key_material.encode("utf-8")).hexdigest()[:20]
+    path = cache_dir / namespace / f"{digest}.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _cache_write(cache_dir: Path | None, namespace: str, key_material: str, payload: dict[str, Any]) -> None:
+    if cache_dir is None:
+        return
+    try:
+        digest = hashlib.sha1(key_material.encode("utf-8")).hexdigest()[:20]
+        path = cache_dir / namespace / f"{digest}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(prefix=".tmp_", suffix=".json", dir=str(path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False)
+            os.replace(tmp_name, path)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+    except Exception as exc:
+        print(f"[warn] Cache write skipped ({namespace}): {exc}")
+
+
+def _llm_cache_tag(llm: LLMClient) -> str:
+    base = getattr(llm, "base_url", "")
+    models = ",".join(getattr(llm, "models", []) or [])
+    return f"v2|{base}|{models}"
+
+
 def build_from_sources(
     *,
     inputs: list[str],
@@ -56,23 +123,46 @@ def build_from_sources(
     min_confidence: float = 0.35,
     max_pdf_pages: int = 8,
     max_text_chars: int = 12000,
+    arxiv_ids: list[str] | None = None,
+    concurrency: int = 4,
+    cache_dir: str | Path | None = None,
 ) -> BuildResult:
     records = load_records(inputs, pdf_dirs, max_pdf_pages=max_pdf_pages)
+    if arxiv_ids:
+        records.extend(fetch_arxiv_records(arxiv_ids, start_order=len(records)))
     if max_papers:
         records = records[:max_papers]
     if not records:
-        raise ValueError("No papers loaded. Provide --input or --pdf-dir.")
+        raise ValueError("No papers loaded. Provide --input, --pdf-dir, or --arxiv.")
 
+    cache_path = Path(cache_dir) if cache_dir else None
+    workers = max(1, int(concurrency or 1))
     llm = LLMClient() if use_llm and llm_configured() else None
     try:
-        for rec in records:
-            enrich_paper(rec, llm=llm, max_chars=max_text_chars)
-        edges = infer_relations(
+        if llm is not None and workers > 1 and len(records) > 1:
+            with ThreadPoolExecutor(max_workers=min(workers, len(records))) as pool:
+                list(
+                    pool.map(
+                        lambda rec: enrich_paper(rec, llm=llm, max_chars=max_text_chars, cache_dir=cache_path),
+                        records,
+                    )
+                )
+        else:
+            for rec in records:
+                enrich_paper(rec, llm=llm, max_chars=max_text_chars, cache_dir=cache_path)
+
+        predefined = load_predefined_edges(inputs, valid_paper_ids={rec.paper_id for rec in records})
+        predefined_keys = {(e.source_id, e.target_id) for e in predefined}
+        inferred = infer_relations(
             records,
             llm=llm,
             max_pairs=max_pairs,
             min_confidence=min_confidence,
+            concurrency=workers,
+            cache_dir=cache_path,
+            skip_pairs=predefined_keys,
         )
+        edges = predefined + inferred
     finally:
         if llm is not None:
             llm.close()
@@ -90,17 +180,29 @@ def build_from_sources(
     )
 
 
-def enrich_paper(rec: PaperRecord, *, llm: LLMClient | None, max_chars: int) -> None:
+def enrich_paper(
+    rec: PaperRecord,
+    *,
+    llm: LLMClient | None,
+    max_chars: int,
+    cache_dir: Path | None = None,
+) -> None:
+    if rec.methods and llm is None:
+        return
     text = "\n".join(x for x in [rec.title, rec.abstract, rec.text] if x).strip()
     if llm is None:
         enrich_heuristic(rec, text)
         return
-    try:
-        payload = llm_extract_paper(llm, rec, text[:max_chars])
-    except Exception as exc:
-        print(f"[warn] LLM paper extraction failed for {rec.paper_id}: {exc}")
-        enrich_heuristic(rec, text)
-        return
+    cache_key = f"{_llm_cache_tag(llm)}|{rec.paper_id}|{rec.title}|{rec.year}|{text[:max_chars]}"
+    payload = _cache_read(cache_dir, "papers", cache_key)
+    if payload is None:
+        try:
+            payload = llm_extract_paper(llm, rec, text[:max_chars])
+        except Exception as exc:
+            print(f"[warn] LLM paper extraction failed for {rec.paper_id}: {exc}")
+            enrich_heuristic(rec, text)
+            return
+        _cache_write(cache_dir, "papers", cache_key, payload)
 
     rec.title = clean(payload.get("title") or rec.title, 300) or rec.title
     rec.abstract = clean(payload.get("abstract") or rec.abstract, 2200)
@@ -154,19 +256,26 @@ def llm_extract_paper(llm: LLMClient, rec: PaperRecord, text: str) -> dict[str, 
 
 def enrich_heuristic(rec: PaperRecord, text: str) -> None:
     candidates: set[str] = set()
+    # Extract clean method names preceding a colon in the paper title (e.g. "FlashAttention: ...")
+    title_prefix = re.match(r"^\s*([A-Za-z][A-Za-z0-9.+-]{1,28}(?:\s+[vV]?\d+(?:\.\d+)?)?)\s*:", rec.title or "")
+    if title_prefix:
+        cand = title_prefix.group(1).strip()
+        if cand.upper() not in HEURISTIC_METHOD_STOPWORDS and len(cand) >= 2:
+            candidates.add(cand)
+
     for match in re.findall(r"\b[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)?\b", text):
-        if (3 <= len(match) <= 30 and match.upper() == match) or match in {
-            "LoRA",
-            "ResNet",
-            "Transformer",
-            "FlashAttention",
-        }:
+        if match.upper() in HEURISTIC_METHOD_STOPWORDS:
+            continue
+        if (3 <= len(match) <= 30 and match.upper() == match) or match in KNOWN_MIXED_CASE_METHODS:
             candidates.add(match)
     phrase_re = re.compile(
         r"\b([A-Z][A-Za-z0-9-]*(?:\s+[A-Z][A-Za-z0-9-]*){0,3}\s+"
-        r"(?:Attention|Transformer|Network|Model|Algorithm|Optimizer|Adapter|Encoding))\b"
+        r"(?:Attention|Transformer|Network|Model|Algorithm|Optimizer|Adapter|Encoding|Policy|Diffusion))\b"
     )
-    candidates.update(m.group(1) for m in phrase_re.finditer(text))
+    for m in phrase_re.finditer(text):
+        phrase = m.group(1).strip()
+        if phrase.upper() not in HEURISTIC_METHOD_STOPWORDS:
+            candidates.add(phrase)
     for name in sorted(candidates, key=lambda x: (-len(x), x))[:12]:
         rel = "introduces" if name.lower() in rec.title.lower() else "uses"
         rec.methods.append(MethodMention(name=name, relationship=rel, confidence=0.45))
@@ -180,52 +289,88 @@ def infer_relations(
     llm: LLMClient | None,
     max_pairs: int,
     min_confidence: float,
+    concurrency: int = 4,
+    cache_dir: Path | None = None,
+    skip_pairs: set[tuple[str, str]] | None = None,
 ) -> list[RelationEdge]:
-    pairs = select_candidate_pairs(records, max_pairs=max_pairs)
-    edges: list[RelationEdge] = []
-    for newer, older, score in pairs:
+    pairs = select_candidate_pairs(records, max_pairs=max_pairs, skip_pairs=skip_pairs)
+
+    def classify(item: tuple[PaperRecord, PaperRecord, float]) -> RelationEdge | None:
+        newer, older, score = item
         if llm is None:
             edge = heuristic_relation(newer, older, score)
         else:
-            try:
-                edge = llm_relation(llm, newer, older)
-            except Exception as exc:
-                print(f"[warn] LLM relation failed for {newer.paper_id}->{older.paper_id}: {exc}")
-                edge = heuristic_relation(newer, older, score)
-        if not edge:
-            continue
-        if edge.edge_type == "background" or edge.confidence < min_confidence:
-            continue
-        edges.append(edge)
-    return edges
+            cache_key = json.dumps(
+                {"tag": _llm_cache_tag(llm), "newer": paper_brief(newer), "older": paper_brief(older)},
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            cached = _cache_read(cache_dir, "relations", cache_key)
+            if cached is not None:
+                edge = _edge_from_llm_data(cached, newer, older)
+            else:
+                try:
+                    data = llm_relation_raw(llm, newer, older)
+                except Exception as exc:
+                    print(f"[warn] LLM relation failed for {newer.paper_id}->{older.paper_id}: {exc}")
+                    edge = heuristic_relation(newer, older, score)
+                else:
+                    _cache_write(cache_dir, "relations", cache_key, data)
+                    edge = _edge_from_llm_data(data, newer, older)
+        if not edge or edge.edge_type == "background" or edge.confidence < min_confidence:
+            return None
+        return edge
+
+    workers = max(1, int(concurrency or 1))
+    if llm is not None and workers > 1 and len(pairs) > 1:
+        with ThreadPoolExecutor(max_workers=min(workers, len(pairs))) as pool:
+            results = list(pool.map(classify, pairs))
+    else:
+        results = [classify(item) for item in pairs]
+    return [edge for edge in results if edge is not None]
 
 
 def select_candidate_pairs(
     records: list[PaperRecord],
     *,
     max_pairs: int,
+    skip_pairs: set[tuple[str, str]] | None = None,
 ) -> list[tuple[PaperRecord, PaperRecord, float]]:
+    if len(records) < 2 or max_pairs <= 0:
+        return []
+    # Precompute method keys and token sets once per paper (eliminates O(N^2) re-tokenization)
+    precomputed = [
+        (
+            {method_key(m.name) for m in rec.methods},
+            tokens(rec.title),
+            tokens(rec.abstract),
+        )
+        for rec in records
+    ]
     pairs: list[tuple[PaperRecord, PaperRecord, float]] = []
-    for i, a in enumerate(records):
-        for b in records[:i] + records[i + 1 :]:
-            newer, older = orient_pair(a, b)
-            if newer.paper_id == older.paper_id:
+    total = len(records)
+    for i in range(total):
+        a = records[i]
+        a_methods, a_title, a_abs = precomputed[i]
+        for j in range(i + 1, total):
+            b = records[j]
+            if a.paper_id == b.paper_id:
                 continue
-            score = pair_score(newer, older)
+            b_methods, b_title, b_abs = precomputed[j]
+            shared = len(a_methods & b_methods)
+            title_overlap = len(a_title & b_title)
+            if not shared and title_overlap < 2:
+                continue
+            abstract_overlap = len(a_abs & b_abs)
+            score = shared * 4 + title_overlap * 0.8 + min(abstract_overlap, 8) * 0.2
             if score > 0:
+                newer, older = orient_pair(a, b)
+                if skip_pairs and (newer.paper_id, older.paper_id) in skip_pairs:
+                    continue
                 pairs.append((newer, older, score))
 
-    seen: set[tuple[str, str]] = set()
-    out: list[tuple[PaperRecord, PaperRecord, float]] = []
-    for newer, older, score in sorted(pairs, key=lambda x: x[2], reverse=True):
-        key = (newer.paper_id, older.paper_id)
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append((newer, older, score))
-        if len(out) >= max_pairs:
-            break
-    return out
+    pairs.sort(key=lambda x: x[2], reverse=True)
+    return pairs[:max_pairs]
 
 
 def orient_pair(a: PaperRecord, b: PaperRecord) -> tuple[PaperRecord, PaperRecord]:
@@ -266,7 +411,7 @@ def heuristic_relation(newer: PaperRecord, older: PaperRecord, score: float) -> 
     )
 
 
-def llm_relation(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> RelationEdge | None:
+def llm_relation_raw(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> dict[str, Any]:
     payload = {
         "newer_paper": paper_brief(newer),
         "older_paper": paper_brief(older),
@@ -276,7 +421,7 @@ def llm_relation(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> Rela
             "Return background if there is no concrete methodology relation."
         ),
     }
-    data = llm.chat_json(
+    return llm.chat_json(
         [
             {
                 "role": "system",
@@ -294,6 +439,9 @@ def llm_relation(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> Rela
         temperature=0.0,
         max_tokens=800,
     )
+
+
+def _edge_from_llm_data(data: dict[str, Any], newer: PaperRecord, older: PaperRecord) -> RelationEdge:
     edge_type = str(data.get("edge_type") or "background").lower()
     if edge_type not in VALID_EDGE_TYPES:
         edge_type = "background"
@@ -312,6 +460,10 @@ def llm_relation(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> Rela
         target_method=clean(data.get("target_method"), 160),
         method_relation=method_relation,
     )
+
+
+def llm_relation(llm: LLMClient, newer: PaperRecord, older: PaperRecord) -> RelationEdge | None:
+    return _edge_from_llm_data(llm_relation_raw(llm, newer, older), newer, older)
 
 
 def paper_brief(rec: PaperRecord) -> dict[str, Any]:

@@ -19,8 +19,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_build = sub.add_parser("build", help="Build a local method-evolution graph.")
-    p_build.add_argument("--input", action="append", default=[], help="TXT/JSON/JSONL/CSV file or directory.")
+    p_build.add_argument("--input", action="append", default=[], help="TXT/JSON/JSONL/CSV/BIB file or directory.")
     p_build.add_argument("--pdf-dir", action="append", default=[], help="Directory containing PDF files.")
+    p_build.add_argument("--arxiv", action="append", default=[], help="arXiv ID or URL to fetch and include.")
     p_build.add_argument("--out", type=Path, default=Path("outputs/local_method_graph.db"))
     p_build.add_argument("--json", type=Path, default=None, help="Optional JSON export path.")
     p_build.add_argument("--no-llm", action="store_true", help="Use heuristic extraction only.")
@@ -29,11 +30,19 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument("--min-confidence", type=float, default=0.35)
     p_build.add_argument("--max-pdf-pages", type=int, default=8)
     p_build.add_argument("--max-text-chars", type=int, default=12000)
+    p_build.add_argument("--concurrency", type=int, default=4, help="Max concurrent LLM requests.")
+    p_build.add_argument("--cache-dir", type=Path, default=None, help="Optional disk cache directory for resumable LLM builds.")
 
     p_serve = sub.add_parser("serve", help="Serve a local graph with FastAPI.")
     p_serve.add_argument("--db", type=Path, required=True)
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
+
+    p_mcp = sub.add_parser("mcp", help="Run a stdio MCP server for Claude Code, Codex, or Cursor.")
+    p_mcp.add_argument("--db", type=Path, default=None, help="Local SQLite graph database path.")
+    p_mcp.add_argument("--remote", action="store_true", help="Proxy tools to the hosted Intern Atlas API.")
+    p_mcp.add_argument("--base-url", default=None, help="Hosted API base URL when --remote is set.")
+    p_mcp.add_argument("--api-key", default=None, help="Optional hosted API bearer token.")
 
     p_stats = sub.add_parser("stats", help="Print local graph stats.")
     p_stats.add_argument("--db", type=Path, required=True)
@@ -149,6 +158,9 @@ def main(argv: list[str] | None = None) -> int:
             min_confidence=args.min_confidence,
             max_pdf_pages=args.max_pdf_pages,
             max_text_chars=args.max_text_chars,
+            arxiv_ids=args.arxiv,
+            concurrency=args.concurrency,
+            cache_dir=args.cache_dir,
         )
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
         return 0
@@ -160,6 +172,17 @@ def main(argv: list[str] | None = None) -> int:
 
         uvicorn.run(create_app(args.db), host=args.host, port=args.port)
         return 0
+
+    if args.command == "mcp":
+        from .mcp import InternAtlasMCPServer
+
+        server = InternAtlasMCPServer(
+            db_path=args.db,
+            remote=args.remote,
+            base_url=args.base_url,
+            api_key=args.api_key,
+        )
+        return server.serve_stdio()
 
     if args.command == "stats":
         conn = connect(args.db, readonly=True)

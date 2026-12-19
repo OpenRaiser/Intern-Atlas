@@ -434,7 +434,7 @@ Response:
 ```json
 {
   "papers": 3,
-  "methods": 5,
+  "methods": 4,
   "edges": 1
 }
 ```

@@ -20,6 +20,7 @@ dist/
 *.jsonl
 
 outputs/
+.atlas_cache/
 data/
 papers/
 

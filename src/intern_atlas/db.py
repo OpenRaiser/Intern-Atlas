@@ -3,12 +3,30 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator, Sequence
 
 from .models import PaperRecord, RelationEdge
 from .util import method_id_for, method_key
+
+FTS_SCHEMA_SQL = """
+CREATE VIRTUAL TABLE IF NOT EXISTS papers_fts USING fts5(
+  internal_id UNINDEXED,
+  title,
+  abstract,
+  methods_text,
+  tokenize='unicode61 remove_diacritics 1'
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS methods_fts USING fts5(
+  method_id UNINDEXED,
+  canonical_name,
+  description,
+  tokenize='unicode61 remove_diacritics 1'
+);
+"""
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS papers (
@@ -81,10 +99,147 @@ def connect(db_path: str | Path, *, readonly: bool = False) -> sqlite3.Connectio
         path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA temp_store=MEMORY")
+        conn.execute("PRAGMA cache_size=-16000")
+        if readonly:
+            conn.execute("PRAGMA query_only=ON")
+        else:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+    except sqlite3.DatabaseError:
+        pass
     if not readonly:
         conn.executescript(SCHEMA_SQL)
+        try:
+            conn.executescript(FTS_SCHEMA_SQL)
+        except sqlite3.OperationalError:
+            pass
         conn.commit()
     return conn
+
+
+def chunked(items: Sequence[Any], size: int = 400) -> Iterator[list[Any]]:
+    seq = list(items)
+    for idx in range(0, len(seq), size):
+        yield seq[idx : idx + size]
+
+
+def has_fts_table(conn: sqlite3.Connection, table_name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (table_name,),
+    ).fetchone()
+    return row is not None
+
+
+def fts_query_string(raw: str) -> str:
+    terms = re.findall(r"[A-Za-z0-9\u4e00-\u9fff]+", (raw or "").strip())
+    if not terms:
+        return ""
+    dedup: list[str] = []
+    seen: set[str] = set()
+    for t in terms:
+        low = t.lower()
+        if low in seen:
+            continue
+        seen.add(low)
+        dedup.append(f'"{t}"*')
+        if len(dedup) >= 12:
+            break
+    return " OR ".join(dedup)
+
+
+def rebuild_fts(conn: sqlite3.Connection) -> None:
+    if not (has_fts_table(conn, "papers_fts") and has_fts_table(conn, "methods_fts")):
+        try:
+            conn.executescript(FTS_SCHEMA_SQL)
+        except sqlite3.OperationalError:
+            return
+    conn.execute("DELETE FROM papers_fts")
+    conn.execute(
+        """
+        INSERT INTO papers_fts (internal_id, title, abstract, methods_text)
+        SELECT
+          p.internal_id,
+          p.title,
+          p.abstract,
+          COALESCE(GROUP_CONCAT(m.canonical_name, ' '), '')
+        FROM papers p
+        LEFT JOIN paper_methods pm ON pm.paper_id = p.internal_id
+        LEFT JOIN methods m ON m.method_id = pm.method_id
+        GROUP BY p.internal_id
+        """
+    )
+    conn.execute("DELETE FROM methods_fts")
+    conn.execute(
+        """
+        INSERT INTO methods_fts (method_id, canonical_name, description)
+        SELECT method_id, canonical_name, description FROM methods
+        """
+    )
+
+
+def search_papers_fts(
+    conn: sqlite3.Connection,
+    q: str,
+    *,
+    limit: int = 20,
+    year_from: int | None = None,
+    year_to: int | None = None,
+) -> list[sqlite3.Row]:
+    expr = fts_query_string(q)
+    if not expr or not has_fts_table(conn, "papers_fts"):
+        return []
+    clauses = ["papers_fts MATCH ?"]
+    params: list[Any] = [expr]
+    if year_from is not None:
+        clauses.append("p.year >= ?")
+        params.append(year_from)
+    if year_to is not None:
+        clauses.append("p.year <= ?")
+        params.append(year_to)
+    where = " AND ".join(clauses)
+    try:
+        return conn.execute(
+            f"""
+            SELECT p.*
+            FROM papers_fts
+            JOIN papers p ON p.internal_id = papers_fts.internal_id
+            WHERE {where}
+            ORDER BY bm25(papers_fts, 0.0, 10.0, 2.0, 6.0), COALESCE(p.year, 0) DESC, p.title
+            LIMIT ?
+            """,
+            params + [limit],
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+
+
+def search_methods_fts(
+    conn: sqlite3.Connection,
+    q: str,
+    *,
+    offset: int = 0,
+    limit: int = 50,
+) -> list[sqlite3.Row]:
+    expr = fts_query_string(q)
+    if not expr or not has_fts_table(conn, "methods_fts"):
+        return []
+    try:
+        return conn.execute(
+            """
+            SELECT m.method_id, m.canonical_name, m.description, m.origin_paper_id
+            FROM methods_fts
+            JOIN methods m ON m.method_id = methods_fts.method_id
+            WHERE methods_fts MATCH ?
+            ORDER BY bm25(methods_fts, 0.0, 8.0, 2.0), m.canonical_name
+            LIMIT ? OFFSET ?
+            """,
+            (expr, limit, offset),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
 
 
 def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[RelationEdge]) -> dict[str, int]:
@@ -164,6 +319,7 @@ def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[Rel
             ),
         )
 
+    rebuild_fts(conn)
     conn.commit()
     stats = graph_stats(conn)
     conn.close()
@@ -205,6 +361,33 @@ def graph_stats(conn: sqlite3.Connection) -> dict[str, int]:
         "edges": conn.execute(
             "SELECT COUNT(*) FROM citations WHERE fine_edge_type IS NOT NULL AND fine_edge_type != 'background'"
         ).fetchone()[0],
+    }
+
+
+def graph_stats_detailed(conn: sqlite3.Connection) -> dict[str, Any]:
+    base = graph_stats(conn)
+    years = {
+        str(row["year"]): int(row["cnt"])
+        for row in conn.execute(
+            "SELECT year, COUNT(*) AS cnt FROM papers WHERE year IS NOT NULL GROUP BY year ORDER BY year"
+        )
+    }
+    edge_types = {
+        str(row["fine_edge_type"]): int(row["cnt"])
+        for row in conn.execute(
+            """
+            SELECT fine_edge_type, COUNT(*) AS cnt
+            FROM citations
+            WHERE fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+            GROUP BY fine_edge_type
+            ORDER BY cnt DESC
+            """
+        )
+    }
+    return {
+        **base,
+        "year_distribution": years,
+        "edge_type_distribution": edge_types,
     }
 
 

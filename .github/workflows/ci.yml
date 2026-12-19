@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Run unit and API tests
+        run: pytest -v
+      - name: Smoke-build curated lineage graph
+        run: |
+          intern-atlas build --input examples/curated_lineage.json --out outputs/ci_curated.db --no-llm --max-pairs 0
+          python -c "import json, subprocess; d=json.loads(subprocess.check_output(['intern-atlas','stats','--db','outputs/ci_curated.db'], text=True)); assert d=={'papers':23,'methods':25,'edges':26}, d"

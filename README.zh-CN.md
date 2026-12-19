@@ -4,7 +4,7 @@
 
 <p align="center">从一个研究方法出发，沿着论文追溯它的演变。</p>
 
-<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">浏览图谱 ↗</a></strong> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">论文</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">数据集</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API 文档</a></p>
+<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">浏览图谱 ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">网页看板 ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">论文</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">数据集</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API 文档</a></p>
 
 <p align="center"><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour-zh.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/workspace-tour-zh-cover.png"><img src="assets/workspace-tour-zh.webp" width="900" alt="FlashAttention 的论文线索：检索、查看候选关系、导出 Markdown。"></picture></a><br><a href="https://cdn.jsdelivr.net/gh/OpenRaiser/Intern-Atlas@4d7d8bd04cb0783754046bec0e1e3392af55b9e6/assets/workspace-tour-zh.mp4">播放 1080p 有声版（23 秒）</a></p>
 
@@ -13,8 +13,8 @@
 | 你想做什么 | 可以看到什么 |
 | --- | --- |
 | <img src="assets/index-lineage.svg" alt="" width="22"> &nbsp;[追溯一个方法的来路](#案例从-convnext-v2-到-vgg) | 三种搜索方法，哪一种能从 ConvNeXt V2 找回 VGG？ |
-| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[试试仓库里的三篇摘要](#快速开始) | 在本地建图，查看那条候选关系。无需 API 密钥。 |
-| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[用自己的论文建图](#用自己的论文建图) | 从 PDF 或标题与摘要列表生成 SQLite 图数据库。 |
+| <img src="assets/index-sample.svg" alt="" width="22"> &nbsp;[试试 23 篇论文示例](#快速开始) | 用随附数据建一张本地图谱，在浏览器里查看。无需 API 密钥。 |
+| <img src="assets/index-papers.svg" alt="" width="22"> &nbsp;[用自己的论文建图](#用自己的论文建图) | 从 PDF、BibTeX、arXiv 编号或标题摘要列表构建 SQLite 图谱。 |
 | <img src="assets/index-lookup.svg" alt="" width="22"> &nbsp;[查询公共图谱](#查询在线图谱) | 用命令行查找 FlashAttention，或检索一条方法演变路径。 |
 
 ## 快速开始
@@ -43,7 +43,28 @@ python -m venv .venv
 
 </details>
 
-**建图。** 用仓库里的[三篇摘要](examples/papers.txt)创建本地数据库。首次运行时，使用一个尚不存在的 `outputs/smoke.db`。`--no-llm` 使用本地规则，无需 API 密钥。
+**建图。** [示例文件](examples/curated_lineage.json)列出了 23 篇论文、各篇提到的方法和论文之间的关系。运行前，请确认 `outputs/curated.db` 还不存在。
+
+```bash
+intern-atlas build --input examples/curated_lineage.json --out outputs/curated.db --json outputs/curated.json --no-llm --max-pairs 0
+```
+
+`--no-llm` 跳过模型调用，无需 API 密钥。`--max-pairs 0` 表示只导入已有关系，不再推断其他关系。
+
+> **预期结果**　23 篇论文 · 25 条方法记录 · 26 条关系。
+
+**启动工作台。**
+
+```bash
+intern-atlas serve --db outputs/curated.db --host 127.0.0.1 --port 8000
+```
+
+保持服务运行，打开[本地工作台](http://127.0.0.1:8000/)。点击搜索框并选择 **Vision backbones**，先选中 **ConvNeXt V2**，再按住 `Shift` 点击 **VGG**，高亮路径会依次经过 ConvNeXt 和 ResNet。
+
+点击连线，可以查看示例对原方法局限和改进办法的说明。要复制上下文或导出 JSON、CSV、Markdown、BibTeX，请点击顶栏的 **Export**。
+
+<details>
+<summary>看看规则如何处理三篇摘要</summary>
 
 <p align="center"><a href="examples/papers.txt"><picture><source media="(max-width: 600px)" srcset="assets/sample-index-zh-mobile.webp"><img src="assets/sample-index-zh.webp" width="800" alt="示例摘要：2017 年的 Attention Is All You Need、2021 年的 LoRA 和 2022 年的 FlashAttention。"></picture></a></p>
 
@@ -51,36 +72,16 @@ python -m venv .venv
 intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json outputs/smoke.json --no-llm
 ```
 
-> **预期结果**　3 篇论文 · 5 条方法记录 · 1 条候选关系。
+在新建的 `outputs/smoke.db` 中，可以看到 3 篇论文、4 条方法记录和 1 条候选关系。方法记录中有一条是标题里的短语 `Memory-Efficient Exact Attention`。
 
-打开 `outputs/smoke.json`，可以看到一条从 FlashAttention 论文指向 *Attention Is All You Need* 的记录。两篇论文中都提取出了方法名 `Transformer`，因此规则给这条候选关系打上了 `extends` 标签。
-
-<details>
-<summary>查看抽取出的方法和候选关系</summary>
-
-构建完成后，在仓库根目录运行以下命令。
-
-```bash
-python -c "import json; g=json.load(open('outputs/smoke.json', encoding='utf-8')); print([m['canonical_name'] for m in g['methods']])"
-python -c "import json; g=json.load(open('outputs/smoke.json', encoding='utf-8')); print(g['edges'][0])"
-```
-
-大写词匹配规则也把会议名 `ICLR` 当作方法收了进来。候选关系按方法名、标题和摘要中的词汇重合程度计分，代入 `min(0.65, 0.35 + score / 20)` 得到 **0.61**。在这个例子里，瓶颈和机制两个字段填入的是规则预设的文字。[候选筛选与计分代码](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L202)
+在 `outputs/smoke.json` 中，*FlashAttention* 指向 *Attention Is All You Need*。两篇论文都提到了 `Transformer`，因此规则把这条关系标为 `extends`，得分为 0.61。瓶颈和机制两个字段填入的是预设文字。
 
 </details>
 
-**启动工作台。**
-
-```bash
-intern-atlas serve --db outputs/smoke.db --host 127.0.0.1 --port 8000
-```
-
-保持服务运行，打开[本地工作台](http://127.0.0.1:8000/)。输入 `FlashAttention` 并点击 **Run evidence search**。结果中有两篇论文和一条连线。选中论文可以查看相邻论文，也可以将结果导出为 JSON、CSV 或 Markdown。
-
 <details>
-<summary>查看本地工作台完整截图</summary>
+<summary>查看三篇摘要示例下的本地工作台截图</summary>
 
-![在本地工作台中搜索 FlashAttention 后的实际界面](assets/local-workspace.png)
+![在本地工作台中搜索三篇摘要示例后的界面](assets/local-workspace.png)
 
 </details>
 
@@ -113,21 +114,24 @@ $env:S4S_LLM_MODELS = "gpt-4o-mini"
 
 如需备用模型，可把 `S4S_LLM_MODELS` 设为逗号分隔的列表，例如 `model-a,model-b,model-c`。
 
-**从 PDF 目录读取。** 以下命令每篇最多读八页。
+**从 PDF 目录读取。** 下面的命令每篇最多读八页，同时最多向模型发送六个请求。再次运行时，构建器会复用已缓存的抽取和分类结果。
 
 ```bash
 intern-atlas build \
   --pdf-dir ./papers \
   --out outputs/local_graph.db \
   --json outputs/local_graph.json \
-  --max-pdf-pages 8
+  --max-pdf-pages 8 \
+  --concurrency 6 \
+  --cache-dir outputs/cache
 ```
 
-**从标题和摘要读取。** 此命令与上面的 PDF 示例写入同一数据库路径，两者选用一种即可。
+**从 BibTeX、arXiv 编号或文本文件读取。**
 
 ```bash
 intern-atlas build \
-  --input examples/papers.txt \
+  --input refs.bib \
+  --arxiv 1706.03762 --arxiv 2205.14135 \
   --out outputs/local_graph.db \
   --json outputs/local_graph.json
 ```
@@ -135,22 +139,25 @@ intern-atlas build \
 | 输入格式 | 文件内容 |
 | --- | --- |
 | PDF | 用 `--pdf-dir` 指定存放论文的目录 |
+| BibTeX（`.bib`） | `@inproceedings` 或 `@article` 条目，通过 `--input` 传入 |
+| arXiv（`--arxiv`） | 一个或多个 arXiv 编号或链接，从 arXiv Atom API 获取元数据 |
 | TXT | 每篇论文一组 `Title:`、`Year:` 和 `Abstract:` |
-| JSON / JSONL | 论文记录，可包含 `paper_id`、`title`、`abstract`、`year`、`authors`、`venue` 等字段 |
+| JSON | 论文记录，可附带每篇的 `methods` 和顶层 `edges` |
+| JSONL | 每行一条论文记录，可附带 `methods` |
 | CSV | 至少包含 `title` 和 `abstract` 两列 |
 
-如果要从头建图，请为 `--out` 指定新路径。复用数据库可能会保留此前导入的记录。加上 `--json` 可同时导出一份便于传递的文件。[本地建图指南](docs/LOCAL_GRAPH_BUILDER.md)
+如果要从头建图，请为 `--out` 指定新路径。传入 `--cache-dir` 可在后续运行中复用已保存的模型结果，传入 `--json` 可同时写出一份 JSON 文件。[本地建图指南](docs/LOCAL_GRAPH_BUILDER.md)
 
 <details>
 <summary><strong>查看 SQLite 图谱中的表</strong></summary>
 
 | 表名 | 记录内容 |
 | --- | --- |
-| `papers` | 原始论文及其元数据 |
-| `methods` | 从这批论文中抽取并规范化的方法名 |
-| `method_aliases` | 论文中提及的方法名称及其规范化检索键 |
+| `papers` / `papers_fts` | 论文元数据与全文检索索引 |
+| `methods` / `methods_fts` | 规范化方法名与方法检索索引 |
+| `method_aliases` | 本地方法提及的规范化检索键与显示名 |
 | `paper_methods` | 哪篇论文提出、使用、扩展或比较了某种方法 |
-| `citations` | 论文之间的关系，如 `extends`、`improves`、`replaces`、`adapts`、`combines` 和 `uses_component` |
+| `citations` | 论文之间的有向关系（`extends`、`improves`、`replaces`、`adapts`、`combines`、`uses_component`、`compares`） |
 
 </details>
 
@@ -165,7 +172,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/evidence/context" \
   -d '{"query":"FlashAttention","mode":"balanced"}'
 ```
 
-在随附示例中，`papers` 返回两条记录，`method_edges` 给出规则推断出的连接。`suggested_prompt_context` 是可直接交给研究智能体的文本。查询自己的语料时，可以用 `year_from` 限定起始年份，用 `max_papers` 限定论文数。
+`papers` 中有 5 篇论文，`method_edges` 中有 5 条关系。示例文件把从 *FlashAttention* 指向 *Attention Is All You Need* 的关系标为 `improves`。`suggested_prompt_context` 是这次查询的文字摘要。查询自己的语料时，可以用 `year_from` 限定起始年份，用 `max_papers` 限定论文数。
 
 要切换到自己构建的数据库，请在原终端按 Ctrl+C 停止示例服务，然后运行以下命令。
 
@@ -190,15 +197,36 @@ curl -X POST "http://127.0.0.1:8000/api/assist/context" \
 
 | 请求 | 用途 |
 | --- | --- |
+| `GET /api/v1/health` | 检查本地服务及全文索引是否存在 |
 | `POST /api/v1/evidence/context` | 为研究问题汇集证据 |
-| `GET /api/v1/methods/search` | 查找方法名对应的记录 |
+| `GET /api/v1/methods/search` | 查找方法名记录 |
 | `GET /api/v1/evolution/edges` | 查找论文之间的关系 |
-| `GET /api/v1/papers/{paper_id}/neighborhood` | 查看一篇论文附近的节点和关系 |
-| `GET /api/v1/llm/tools` | 查看可用工具 |
+| `GET /api/v1/papers/{paper_id}/neighborhood` | 查看一篇论文的入边与出边邻域 |
+| `GET /api/v1/papers/{paper_id}/ancestry` | 沿出边追溯前序论文 |
+| `GET /api/v1/papers/{paper_id}/branch` | 沿入边查看后续论文 |
+| `GET /api/v1/path` | 查找两篇论文间的最短路径 |
+| `GET /api/v1/llm/tools` | 查看机器可读工具清单 |
 
 检索时可以设置模式、年份范围、关系类型、方法名、图的搜索深度，以及论文和关系的数量上限。[模型工具接入指南](docs/LLM_TOOL_INTEGRATION.md)
 
 </details>
+
+### 用 MCP 查询图谱
+
+MCP 服务通过标准输入输出与客户端通信。若客户端使用 `mcpServers` 配置，请把下例中的数据库路径换成 `outputs/curated.db` 的绝对路径。
+
+```json
+{
+  "mcpServers": {
+    "intern-atlas": {
+      "command": "intern-atlas",
+      "args": ["mcp", "--db", "/path/to/outputs/curated.db"]
+    }
+  }
+}
+```
+
+如果客户端找不到 `intern-atlas`，请把 `command` 换成可执行文件的完整路径。用 `tools/list` 可以查看六个工具。要查询在线图谱，请把 `args` 改为 `["mcp", "--remote"]`。
 
 ## 查询在线图谱
 
@@ -246,7 +274,7 @@ export INTERN_ATLAS_API_KEY="YOUR_ATLAS_API_KEY"
 
 如需临时更换地址，将 `--base-url` 放在远程子命令之后，例如 `intern-atlas remote health --base-url https://your-host.example.com/api`。若公共演示服务返回上游错误，也可以将客户端指向自己的部署。
 
-在本地工作台侧栏选择 **Hosted API**，填写基础地址和可选的密钥。浏览器会通过本地 FastAPI 服务转发请求。也可以启动本地服务后，直接调用代理接口。
+在本地工作台顶栏将数据来源切换到 **Hosted**，然后点击 **Filters** 填写基础地址和可选的密钥。浏览器会通过本地 FastAPI 服务转发请求。也可以启动本地服务后，直接调用代理接口。
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
@@ -262,7 +290,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
 
 ## 研究图谱的工作原理
 
-<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="assets/resnet-excerpt-zh.svg" width="850" alt="ResNet 摘要原文：更深的神经网络更难训练。"></a></p>
+<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="assets/resnet-excerpt-zh.svg" width="680" alt="ResNet 摘要原文：更深的神经网络更难训练。"></a></p>
 
 ### 你正在看哪一种图？
 
@@ -292,7 +320,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
 
 假设两条候选边的置信度都为 0.8，UCT 分数也相同。论文间隔两年时，附加项为 **0.40**；间隔五年时为 **0.32**。这个差别就可能改变搜索顺序。时间先验依据 2015 年以后的 AI 研究校准，在研究周期更长的领域，权重可能需要调整。[选择规则](https://arxiv.org/html/2604.28158v2#S3.SS3.SSS1) · [参数说明](https://arxiv.org/html/2604.28158v2#A2)
 
-![在边置信度和 UCT 分数相同的条件下，两年间隔和五年间隔分别给选择分数增加 0.40 和 0.32。](assets/branch-choice-zh.png)
+<p align="center"><img src="assets/branch-choice-zh.png" width="620" alt="在边置信度和 UCT 分数相同的条件下，两年间隔和五年间隔分别给选择分数增加 0.40 和 0.32。"></p>
 
 SGT-MCTS 从每个种子节点分别向前、向后各迭代 200 次，再将两个方向的路径拼接起来，按路径长度、平均边置信度和访问次数排序。为了探索分叉处的其他路线，它会屏蔽已经覆盖的边，以一半的预算再次搜索。[搜索过程](https://arxiv.org/html/2604.28158v2#A2)
 
@@ -300,7 +328,7 @@ SGT-MCTS 从每个种子节点分别向前、向后各迭代 200 次，再将两
 
 **从 ConvNeXt V2 出发，能一路追溯到 VGG 吗？** 论文用三种算法从同一起点搜索。束搜索经过 Highway Networks 到达 ResNet，也找到了 ResNeXt、ConvNeXt 和 ConvNeXt V2，唯独漏掉 VGG。随机游走找到了 ResNet，却跳过了 ResNeXt。SGT-MCTS 按参考顺序找全了五种方法。[卷积网络案例，表 8](https://arxiv.org/html/2604.28158v2#A5.T8)
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/search-scorecard-zh.png"><img src="assets/search-scorecard-zh.webp" width="100%" alt="从 ConvNeXt V2 回溯，SGT-MCTS 找到了五种参考方法，束搜索找到四种，随机游走找到三种。"></picture>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/search-scorecard-zh.png"><img src="assets/search-scorecard-zh.webp" width="460" alt="从 ConvNeXt V2 回溯，SGT-MCTS 找到了五种参考方法，束搜索找到四种，随机游走找到三种。"></picture></p>
 
 每个蓝色标记代表一种命中的参考方法。SGT-MCTS 的完整路径还包括 VGG 之前的 Caffe，以及 ConvNeXt V2 之后的一篇下游识别任务论文。
 

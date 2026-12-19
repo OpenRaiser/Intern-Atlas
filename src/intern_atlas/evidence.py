@@ -5,7 +5,14 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
-from .db import edge_summary, paper_summary
+from .db import (
+    chunked,
+    edge_summary,
+    has_fts_table,
+    paper_summary,
+    search_methods_fts,
+    search_papers_fts,
+)
 from .util import tokens
 
 
@@ -84,11 +91,16 @@ def fetch_edges(
 
 
 def fetch_methods(conn, *, q: str = "", offset: int = 0, limit: int = 50) -> list[dict[str, Any]]:
+    query = q.strip()
+    if query and has_fts_table(conn, "methods_fts"):
+        fts_rows = search_methods_fts(conn, query, offset=offset, limit=limit)
+        if fts_rows or offset > 0:
+            return [dict(row) for row in fts_rows]
     params: list[Any] = []
     where = ""
-    if q.strip():
+    if query:
         where = "WHERE canonical_name LIKE ? OR description LIKE ?"
-        params.extend([f"%{q}%", f"%{q}%"])
+        params.extend([f"%{query}%", f"%{query}%"])
     rows = conn.execute(
         f"""
         SELECT method_id, canonical_name, description, origin_paper_id
@@ -130,7 +142,32 @@ def search_relevant_paper_ids(
     year_from: int | None = None,
     year_to: int | None = None,
 ) -> list[str]:
-    rows = conn.execute("SELECT * FROM papers ORDER BY year DESC, title").fetchall()
+    candidate_limit = max(limit * 6, 120)
+    rows: list[Any] = []
+    fts_used = False
+    if query.strip() and has_fts_table(conn, "papers_fts"):
+        fts_used = True
+        rows = search_papers_fts(
+            conn,
+            query,
+            limit=candidate_limit,
+            year_from=year_from,
+            year_to=year_to,
+        )
+    if not rows and not fts_used:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if year_from is not None:
+            clauses.append("year >= ?")
+            params.append(year_from)
+        if year_to is not None:
+            clauses.append("year <= ?")
+            params.append(year_to)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = conn.execute(
+            f"SELECT * FROM papers {where} ORDER BY year DESC, title LIMIT 2000",
+            params,
+        ).fetchall()
     if not rows:
         return []
     rows = [row for row in rows if paper_in_year_range(row, year_from=year_from, year_to=year_to)]
@@ -160,8 +197,8 @@ def search_relevant_paper_ids(
                 score += 3
             if term in abstract:
                 score += 1
-        if score > 0:
-            scored.append((score, row["year"] or 0, row["title"] or "", paper_id))
+        if score > 0 or fts_used:
+            scored.append((score if score > 0 else 0.5, row["year"] or 0, row["title"] or "", paper_id))
 
     scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
     return [paper_id for _, _, _, paper_id in scored[:limit]]
@@ -425,29 +462,30 @@ def method_names_by_paper(conn, paper_ids: list[str]) -> dict[str, list[str]]:
 def method_mentions_by_paper(conn, paper_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
     if not paper_ids:
         return {}
-    placeholders = ",".join("?" for _ in paper_ids)
-    rows = conn.execute(
-        f"""
-        SELECT pm.paper_id, m.method_id, m.canonical_name, m.description,
-               pm.relationship, pm.confidence
-        FROM paper_methods pm
-        JOIN methods m ON m.method_id = pm.method_id
-        WHERE pm.paper_id IN ({placeholders})
-        ORDER BY pm.confidence DESC, m.canonical_name
-        """,
-        paper_ids,
-    ).fetchall()
     out: dict[str, list[dict[str, Any]]] = {paper_id: [] for paper_id in paper_ids}
-    for row in rows:
-        out.setdefault(row["paper_id"], []).append(
-            {
-                "method_id": row["method_id"],
-                "canonical_name": row["canonical_name"],
-                "description": row["description"] or "",
-                "relationship": row["relationship"],
-                "confidence": row["confidence"],
-            }
-        )
+    for batch in chunked(paper_ids, 400):
+        placeholders = ",".join("?" for _ in batch)
+        rows = conn.execute(
+            f"""
+            SELECT pm.paper_id, m.method_id, m.canonical_name, m.description,
+                   pm.relationship, pm.confidence
+            FROM paper_methods pm
+            JOIN methods m ON m.method_id = pm.method_id
+            WHERE pm.paper_id IN ({placeholders})
+            ORDER BY pm.confidence DESC, m.canonical_name
+            """,
+            batch,
+        ).fetchall()
+        for row in rows:
+            out.setdefault(row["paper_id"], []).append(
+                {
+                    "method_id": row["method_id"],
+                    "canonical_name": row["canonical_name"],
+                    "description": row["description"] or "",
+                    "relationship": row["relationship"],
+                    "confidence": row["confidence"],
+                }
+            )
     return out
 
 
@@ -753,27 +791,140 @@ def bfs_papers(conn, start_id: str, *, depth: int, max_nodes: int) -> set[str]:
     return visited
 
 
+def directed_bfs_papers(
+    conn,
+    start_id: str,
+    *,
+    direction: str,
+    depth: int,
+    max_nodes: int,
+) -> set[str]:
+    exists = conn.execute("SELECT 1 FROM papers WHERE internal_id = ?", (start_id,)).fetchone()
+    if not exists:
+        return set()
+    visited = {start_id}
+    frontier = deque([(start_id, 0)])
+    if direction == "ancestry":
+        # Older papers that current cites (source_id -> target_id)
+        sql = """
+            SELECT target_id AS neighbor
+            FROM citations
+            WHERE source_id = ?
+              AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+            ORDER BY COALESCE(fine_confidence, 0) DESC
+        """
+    elif direction == "branch":
+        # Newer papers that extend/build on current (source_id -> target_id = current)
+        sql = """
+            SELECT source_id AS neighbor
+            FROM citations
+            WHERE target_id = ?
+              AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+            ORDER BY COALESCE(fine_confidence, 0) DESC
+        """
+    else:
+        return bfs_papers(conn, start_id, depth=depth, max_nodes=max_nodes)
+
+    while frontier and len(visited) < max_nodes:
+        current, d = frontier.popleft()
+        if d >= depth:
+            continue
+        for row in conn.execute(sql, (current,)).fetchall():
+            nid = row["neighbor"]
+            if nid not in visited:
+                visited.add(nid)
+                frontier.append((nid, d + 1))
+                if len(visited) >= max_nodes:
+                    break
+    return visited
+
+
+def find_evolution_path(
+    conn,
+    from_id: str,
+    to_id: str,
+    *,
+    direction: str = "both",
+    max_depth: int = 8,
+) -> list[dict[str, Any]]:
+    if from_id == to_id:
+        return []
+    for pid in (from_id, to_id):
+        if not conn.execute("SELECT 1 FROM papers WHERE internal_id = ?", (pid,)).fetchone():
+            return []
+    # BFS over edges: in citations, source_id is newer paper and target_id is older paper.
+    # direction='evolution': older -> newer (follow target_id -> source_id)
+    # direction='ancestry': newer -> older (follow source_id -> target_id)
+    # direction='both': either direction
+    visited = {from_id}
+    frontier: deque[tuple[str, list[dict[str, Any]]]] = deque([(from_id, [])])
+    while frontier:
+        current, path = frontier.popleft()
+        if len(path) >= max_depth:
+            continue
+        neighbors: list[tuple[str, dict[str, Any]]] = []
+        if direction in {"evolution", "both"}:
+            for row in conn.execute(
+                """
+                SELECT * FROM citations
+                WHERE target_id = ? AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+                ORDER BY COALESCE(fine_confidence, 0) DESC
+                """,
+                (current,),
+            ).fetchall():
+                neighbors.append((row["source_id"], edge_summary(row)))
+        if direction in {"ancestry", "both"}:
+            for row in conn.execute(
+                """
+                SELECT * FROM citations
+                WHERE source_id = ? AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+                ORDER BY COALESCE(fine_confidence, 0) DESC
+                """,
+                (current,),
+            ).fetchall():
+                neighbors.append((row["target_id"], edge_summary(row)))
+        for nxt, edge in neighbors:
+            if nxt in visited:
+                continue
+            new_path = path + [edge]
+            if nxt == to_id:
+                return new_path
+            visited.add(nxt)
+            frontier.append((nxt, new_path))
+    return []
+
+
 def subgraph(conn, paper_ids: set[str], *, center_id: str | None = None) -> dict[str, Any]:
     if not paper_ids:
         return {"papers": {}, "edges": [], "center_id": center_id}
-    placeholders = ",".join("?" for _ in paper_ids)
-    papers = {
-        row["internal_id"]: paper_summary(row)
-        for row in conn.execute(f"SELECT * FROM papers WHERE internal_id IN ({placeholders})", list(paper_ids))
-    }
-    edge_rows = conn.execute(
-        f"""
-        SELECT * FROM citations
-        WHERE source_id IN ({placeholders}) AND target_id IN ({placeholders})
-          AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
-        ORDER BY COALESCE(fine_confidence, 0) DESC
-        LIMIT 800
-        """,
-        list(paper_ids) + list(paper_ids),
-    ).fetchall()
+    id_list = list(paper_ids)
+    papers: dict[str, dict[str, Any]] = {}
+    edge_map: dict[tuple[str, str], dict[str, Any]] = {}
+    for batch in chunked(id_list, 400):
+        placeholders = ",".join("?" for _ in batch)
+        for row in conn.execute(f"SELECT * FROM papers WHERE internal_id IN ({placeholders})", batch):
+            papers[row["internal_id"]] = paper_summary(row)
+    # Filter BOTH endpoints inside SQL before applying LIMIT so external high-confidence
+    # edges can never push valid internal edges out of the result.
+    for src_batch in chunked(id_list, 300):
+        src_ph = ",".join("?" for _ in src_batch)
+        for tgt_batch in chunked(id_list, 300):
+            tgt_ph = ",".join("?" for _ in tgt_batch)
+            for row in conn.execute(
+                f"""
+                SELECT * FROM citations
+                WHERE source_id IN ({src_ph}) AND target_id IN ({tgt_ph})
+                  AND fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
+                ORDER BY COALESCE(fine_confidence, 0) DESC
+                LIMIT 800
+                """,
+                src_batch + tgt_batch,
+            ).fetchall():
+                edge_map[(row["source_id"], row["target_id"])] = edge_summary(row)
+    edges = sorted(edge_map.values(), key=lambda item: float(item.get("confidence") or 0.0), reverse=True)[:800]
     return {
         "papers": papers,
-        "edges": [edge_summary(row) for row in edge_rows],
+        "edges": edges,
         "center_id": center_id,
     }
 

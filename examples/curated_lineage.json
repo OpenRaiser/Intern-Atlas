@@ -1,0 +1,597 @@
+{
+  "papers": [
+    {
+      "paper_id": "vaswani_2017_transformer",
+      "title": "Attention Is All You Need",
+      "year": 2017,
+      "venue": "NeurIPS",
+      "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones", "Aidan N. Gomez", "Łukasz Kaiser", "Illia Polosukhin"],
+      "abstract": "We propose the Transformer, a sequence transduction architecture based solely on multi-head self-attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "methods": [
+        {"name": "Transformer", "relationship": "introduces", "description": "Encoder-decoder architecture built purely on self-attention.", "confidence": 0.99},
+        {"name": "Multi-Head Attention", "relationship": "introduces", "description": "Parallel attention heads attending to different representation subspaces.", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "shazeer_2019_mqa",
+      "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+      "year": 2019,
+      "venue": "arXiv",
+      "authors": ["Noam Shazeer"],
+      "abstract": "Multi-Query Attention shares a single key and value head across all query heads, drastically reducing KV-cache memory bandwidth during incremental Transformer decoding.",
+      "methods": [
+        {"name": "Multi-Query Attention", "relationship": "introduces", "description": "Shared K/V head across all query heads to cut decoding memory bandwidth.", "confidence": 0.97},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "beltagy_2020_longformer",
+      "title": "Longformer: The Long-Document Transformer",
+      "year": 2020,
+      "venue": "arXiv",
+      "authors": ["Iz Beltagy", "Matthew E. Peters", "Arman Cohan"],
+      "abstract": "Longformer replaces quadratic full self-attention with a combination of local sliding-window attention and task-motivated global attention that scales linearly with sequence length.",
+      "methods": [
+        {"name": "Longformer", "relationship": "introduces", "description": "Sliding-window plus global sparse self-attention with O(n) scaling.", "confidence": 0.96},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "su_2021_rope",
+      "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+      "year": 2021,
+      "venue": "arXiv",
+      "authors": ["Jianlin Su", "Yu Lu", "Shengfeng Pan", "Ahmed Murtadha", "Bo Wen", "Yunfeng Liu"],
+      "abstract": "Rotary Position Embedding (RoPE) encodes absolute position with a rotation matrix while explicitly incorporating relative position dependency in self-attention.",
+      "methods": [
+        {"name": "RoPE", "relationship": "introduces", "description": "Rotary position embedding encoding relative offsets via complex rotations.", "confidence": 0.98},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "dao_2022_flashattention",
+      "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "authors": ["Tri Dao", "Daniel Y. Fu", "Stefano Ermon", "Atri Rudra", "Christopher Ré"],
+      "abstract": "FlashAttention uses tiling and online softmax recomputation to avoid materializing the N x N attention matrix in GPU HBM, reducing HBM accesses to Theta(N^2 d^2 / M) while remaining exact.",
+      "methods": [
+        {"name": "FlashAttention", "relationship": "introduces", "description": "IO-aware exact tiled attention kept in fast on-chip SRAM.", "confidence": 0.99},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "ainslie_2023_gqa",
+      "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+      "year": 2023,
+      "venue": "EMNLP",
+      "authors": ["Joshua Ainslie", "James Lee-Thorp", "Michiel de Jong", "Yury Zemlyanskiy", "Federico Lebron", "Sumit Sanghai"],
+      "abstract": "Grouped-Query Attention interpolates between multi-head and multi-query attention by grouping query heads to share K/V projections, recovering MHA quality at near-MQA decoding speed.",
+      "methods": [
+        {"name": "Grouped-Query Attention", "relationship": "introduces", "description": "Grouped K/V head sharing balancing MHA quality and MQA bandwidth.", "confidence": 0.98},
+        {"name": "Multi-Query Attention", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "dao_2023_flashattention2",
+      "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+      "year": 2024,
+      "venue": "ICLR",
+      "authors": ["Tri Dao"],
+      "abstract": "FlashAttention-2 reduces non-matmul FLOPs, parallelizes across the sequence length dimension, and improves warp work partitioning to achieve 2x speedup over FlashAttention.",
+      "methods": [
+        {"name": "FlashAttention-2", "relationship": "introduces", "description": "Sequence-parallel tiled attention with improved warp partitioning.", "confidence": 0.99},
+        {"name": "FlashAttention", "relationship": "extends", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "liu_2023_ringattention",
+      "title": "RingAttention with Blockwise Transformers for Near-Infinite Context",
+      "year": 2024,
+      "venue": "ICLR",
+      "authors": ["Hao Liu", "Matei Zaharia", "Pieter Abbeel"],
+      "abstract": "Ring Attention distributes long sequences across multiple devices in a ring topology and overlaps key-value block communication with blockwise self-attention computation.",
+      "methods": [
+        {"name": "RingAttention", "relationship": "introduces", "description": "Multi-device ring communication overlapped with blockwise exact attention.", "confidence": 0.97},
+        {"name": "FlashAttention", "relationship": "extends", "confidence": 0.92}
+      ]
+    },
+    {
+      "paper_id": "kwon_2023_pagedattention",
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "year": 2023,
+      "venue": "SOSP",
+      "authors": ["Woosuk Kwon", "Zhuohan Li", "Siyuan Zhuang", "Ying Sheng", "Lianmin Zheng", "Cody Hao Yu", "Joseph E. Gonzalez", "Hao Zhang", "Ion Stoica"],
+      "abstract": "PagedAttention partitions each sequence's KV cache into non-contiguous fixed-size memory blocks inspired by virtual memory paging, reducing KV-cache fragmentation and enabling memory sharing across requests.",
+      "methods": [
+        {"name": "PagedAttention", "relationship": "introduces", "description": "Virtual-memory-style paged KV cache management for LLM serving.", "confidence": 0.98},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.91}
+      ]
+    },
+    {
+      "paper_id": "deepseek_2024_mla",
+      "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["DeepSeek-AI"],
+      "abstract": "DeepSeek-V2 introduces Multi-Head Latent Attention (MLA) which compresses key-value states into a low-rank latent vector and decouples RoPE, reducing KV-cache size by 93.3% compared with DeepSeek 67B.",
+      "methods": [
+        {"name": "Multi-Head Latent Attention", "relationship": "introduces", "description": "Low-rank key-value joint compression with decoupled RoPE for minimal KV cache.", "confidence": 0.99},
+        {"name": "Grouped-Query Attention", "relationship": "compares", "confidence": 0.94},
+        {"name": "RoPE", "relationship": "extends", "confidence": 0.92}
+      ]
+    },
+    {
+      "paper_id": "simonyan_2014_vgg",
+      "title": "Very Deep Convolutional Networks for Large-Scale Image Recognition",
+      "year": 2015,
+      "venue": "ICLR",
+      "authors": ["Karen Simonyan", "Andrew Zisserman"],
+      "abstract": "VGG demonstrates that pushing network depth to 16-19 weight layers using uniform small 3x3 convolution filters significantly improves visual recognition accuracy.",
+      "methods": [
+        {"name": "VGG", "relationship": "introduces", "description": "Deep convolutional backbone built from stacked 3x3 convolutions.", "confidence": 0.99}
+      ]
+    },
+    {
+      "paper_id": "he_2016_resnet",
+      "title": "Deep Residual Learning for Image Recognition",
+      "year": 2016,
+      "venue": "CVPR",
+      "authors": ["Kaiming He", "Xiangyu Zhang", "Shaoqing Ren", "Jian Sun"],
+      "abstract": "ResNet reformulates layers as learning residual functions via identity shortcut connections, resolving optimization degradation in very deep convolutional networks.",
+      "methods": [
+        {"name": "ResNet", "relationship": "introduces", "description": "Identity skip connections enabling residual learning at extreme depth.", "confidence": 0.99},
+        {"name": "VGG", "relationship": "extends", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "dosovitskiy_2020_vit",
+      "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+      "year": 2021,
+      "venue": "ICLR",
+      "authors": ["Alexey Dosovitskiy", "Lucas Beyer", "Alexander Kolesnikov", "Dirk Weissenborn", "Xiaohua Zhai", "Thomas Unterthiner", "Mostafa Dehghani", "Matthias Minderer", "Georg Heigold", "Sylvain Gelly", "Jakob Uszkoreit", "Neil Houlsby"],
+      "abstract": "Vision Transformer (ViT) splits images into fixed-size 16x16 patches and applies a pure Transformer encoder directly, matching or surpassing CNNs when pre-trained at scale.",
+      "methods": [
+        {"name": "ViT", "relationship": "introduces", "description": "Patch-tokenized pure Transformer applied directly to image classification.", "confidence": 0.99},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.97},
+        {"name": "ResNet", "relationship": "compares", "confidence": 0.92}
+      ]
+    },
+    {
+      "paper_id": "liu_2021_swin",
+      "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+      "year": 2021,
+      "venue": "ICCV",
+      "authors": ["Ze Liu", "Yutong Lin", "Yue Cao", "Han Hu", "Yixuan Wei", "Zheng Zhang", "Stephen Lin", "Baining Guo"],
+      "abstract": "Swin Transformer introduces hierarchical multi-scale feature maps and shifted local window attention, bringing linear complexity and dense-prediction compatibility to Vision Transformers.",
+      "methods": [
+        {"name": "Swin Transformer", "relationship": "introduces", "description": "Hierarchical vision transformer with shifted-window self-attention.", "confidence": 0.98},
+        {"name": "ViT", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "liu_2022_convnext",
+      "title": "A ConvNet for the 2020s",
+      "year": 2022,
+      "venue": "CVPR",
+      "authors": ["Zhuang Liu", "Hanzi Mao", "Chao-Yuan Wu", "Christoph Feichtenhofer", "Trevor Darrell", "Saining Xie"],
+      "abstract": "ConvNeXt systematically modernizes a standard ResNet toward the design of hierarchical Vision Transformers using patchify stems, 7x7 depthwise convolutions, inverted bottlenecks, and LayerNorm.",
+      "methods": [
+        {"name": "ConvNeXt", "relationship": "introduces", "description": "Modernized pure ConvNet adopting hierarchical ViT macro and micro designs.", "confidence": 0.99},
+        {"name": "ResNet", "relationship": "extends", "confidence": 0.97},
+        {"name": "Swin Transformer", "relationship": "compares", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "woo_2023_convnextv2",
+      "title": "ConvNeXt V2: Co-designing and Scaling ConvNets with Masked Autoencoders",
+      "year": 2023,
+      "venue": "CVPR",
+      "authors": ["Sanghyun Woo", "Shoubhik Debnath", "Ronghang Hu", "Xinlei Chen", "Zhuang Liu", "In So Kweon", "Saining Xie"],
+      "abstract": "ConvNeXt V2 introduces Fully Convolutional Masked Autoencoder (FCMAE) pre-training and a Global Response Normalization (GRN) layer to prevent feature collapse in pure ConvNets.",
+      "methods": [
+        {"name": "ConvNeXt V2", "relationship": "introduces", "description": "FCMAE self-supervised pre-training plus Global Response Normalization.", "confidence": 0.99},
+        {"name": "ConvNeXt", "relationship": "extends", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "houlsby_2019_adapters",
+      "title": "Parameter-Efficient Transfer Learning for NLP",
+      "year": 2019,
+      "venue": "ICML",
+      "authors": ["Neil Houlsby", "Andrei Giurgiu", "Stanislaw Jastrzebski", "Bruna Morrone", "Quentin de Laroussilhe", "Andrea Gesmundo", "Mona Attariyan", "Sylvain Gelly"],
+      "abstract": "Adapter tuning freezes pre-trained Transformer weights and inserts compact bottleneck adapter modules per layer, matching full fine-tuning with only a few percent trainable parameters.",
+      "methods": [
+        {"name": "Adapter Tuning", "relationship": "introduces", "description": "Frozen backbone with lightweight trainable bottleneck adapter layers.", "confidence": 0.98},
+        {"name": "Transformer", "relationship": "extends", "confidence": 0.93}
+      ]
+    },
+    {
+      "paper_id": "hu_2021_lora",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "year": 2022,
+      "venue": "ICLR",
+      "authors": ["Edward J. Hu", "Yelong Shen", "Phillip Wallis", "Zeyuan Allen-Zhu", "Yuanzhi Li", "Shean Wang", "Lu Wang", "Weizhu Chen"],
+      "abstract": "LoRA freezes pre-trained model weights and injects trainable rank-decomposition matrices into Transformer layers, eliminating adapter inference latency via weight merging.",
+      "methods": [
+        {"name": "LoRA", "relationship": "introduces", "description": "Low-rank weight update decomposition mergeable at zero inference latency.", "confidence": 0.99},
+        {"name": "Adapter Tuning", "relationship": "compares", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "dettmers_2023_qlora",
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "year": 2023,
+      "venue": "NeurIPS",
+      "authors": ["Tim Dettmers", "Artidoro Pagnoni", "Ari Holtzman", "Luke Zettlemoyer"],
+      "abstract": "QLoRA backpropagates gradients through a frozen 4-bit NormalFloat quantized backbone into LoRA adapters using double quantization and paged optimizers, fitting 65B fine-tuning on a single 48GB GPU.",
+      "methods": [
+        {"name": "QLoRA", "relationship": "introduces", "description": "4-bit NormalFloat quantization combined with LoRA and paged optimizers.", "confidence": 0.99},
+        {"name": "LoRA", "relationship": "extends", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "liu_2024_dora",
+      "title": "DoRA: Weight-Decomposed Low-Rank Adaptation",
+      "year": 2024,
+      "venue": "ICML",
+      "authors": ["Shih-Yang Liu", "Chien-Yi Wang", "Hongxu Yin", "Pavlo Molchanov", "Yu-Chiang Frank Wang", "Kwang-Ting Cheng", "Min-Hung Chen"],
+      "abstract": "DoRA decomposes pre-trained weights into magnitude and direction components and applies LoRA solely to directional updates, closing the learning-capacity gap with full fine-tuning.",
+      "methods": [
+        {"name": "DoRA", "relationship": "introduces", "description": "Magnitude-direction weight decomposition with directional low-rank updates.", "confidence": 0.98},
+        {"name": "LoRA", "relationship": "extends", "confidence": 0.97}
+      ]
+    },
+    {
+      "paper_id": "ouyang_2022_instructgpt",
+      "title": "Training language models to follow instructions with human feedback",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "authors": ["Long Ouyang", "Jeff Wu", "Xu Jiang", "Diogo Almeida", "Carroll L. Wainwright", "Pamela Mishkin", "Chong Zhang", "Sandhini Agarwal", "Katarina Slama", "Alex Ray", "John Schulman", "Jacob Hilton", "Fraser Kelton", "Luke Miller", "Maddie Simens", "Amanda Askell", "Peter Welinder", "Paul Christiano", "Jan Leike", "Ryan Lowe"],
+      "abstract": "InstructGPT aligns pre-trained language models with human intent via supervised fine-tuning followed by reward modeling and PPO reinforcement learning from human feedback (RLHF).",
+      "methods": [
+        {"name": "RLHF", "relationship": "extends", "description": "SFT + reward model + PPO alignment pipeline applied to instruction following.", "confidence": 0.99},
+        {"name": "PPO", "relationship": "uses", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "rafailov_2023_dpo",
+      "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "year": 2023,
+      "venue": "NeurIPS",
+      "authors": ["Rafael Rafailov", "Archit Sharma", "Eric Mitchell", "Stefano Ermon", "Christopher D. Manning", "Chelsea Finn"],
+      "abstract": "DPO reparameterizes the RLHF reward function in closed form, optimizing the policy directly on pairwise preference data with a simple binary cross-entropy loss without training a separate reward model or running PPO.",
+      "methods": [
+        {"name": "DPO", "relationship": "introduces", "description": "Closed-form preference optimization eliminating explicit reward modeling and PPO.", "confidence": 0.99},
+        {"name": "RLHF", "relationship": "compares", "confidence": 0.97}
+      ]
+    },
+    {
+      "paper_id": "shao_2024_grpo",
+      "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Zhihong Shao", "Peiyi Wang", "Qihao Zhu", "Runxin Xu", "Junxiao Song", "Xiao Bi", "Haowei Zhang", "Mingchuan Zhang", "Y. K. Li", "Y. Wu", "Daya Guo"],
+      "abstract": "Group Relative Policy Optimization (GRPO) removes the learned value critic network from PPO and estimates baselines directly from group-normalized outcome scores of sampled responses.",
+      "methods": [
+        {"name": "GRPO", "relationship": "introduces", "description": "Critic-free group-relative policy optimization estimating baselines from sampled output groups.", "confidence": 0.99},
+        {"name": "RLHF", "relationship": "extends", "confidence": 0.96},
+        {"name": "PPO", "relationship": "extends", "confidence": 0.97}
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "shazeer_2019_mqa",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "improves",
+      "bottleneck": "Incremental autoregressive decoding in Multi-Head Attention is memory-bandwidth bound by reloading per-head key/value caches every step.",
+      "mechanism": "Share a single key and value projection head across all query heads (Multi-Query Attention) to shrink KV-cache reads by Hx.",
+      "dimension": "memory_bandwidth",
+      "confidence": 0.95,
+      "source_method": "Multi-Query Attention",
+      "target_method": "Multi-Head Attention",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "beltagy_2020_longformer",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "extends",
+      "bottleneck": "Full self-attention scales quadratically O(N^2) in memory and compute with sequence length, preventing long-document processing.",
+      "mechanism": "Combine local sliding-window attention with sparse task-specific global tokens to achieve O(N) sequence scaling.",
+      "dimension": "sequence_scaling",
+      "confidence": 0.94,
+      "source_method": "Longformer",
+      "target_method": "Transformer",
+      "method_relation": "variant_of"
+    },
+    {
+      "source_id": "su_2021_rope",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "improves",
+      "bottleneck": "Additive sinusoidal positional encodings lack clean relative-offset decay and generalize poorly to longer contexts.",
+      "mechanism": "Apply position-dependent complex rotation matrices to Q and K so inner products depend strictly on relative distance.",
+      "dimension": "position_encoding",
+      "confidence": 0.94,
+      "source_method": "RoPE",
+      "target_method": "Transformer",
+      "method_relation": "component_of"
+    },
+    {
+      "source_id": "dao_2022_flashattention",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "improves",
+      "bottleneck": "Standard exact attention materializes the N x N score matrix in slow GPU HBM, making attention IO-bound rather than compute-bound.",
+      "mechanism": "Tile Q/K/V blocks in on-chip SRAM with online softmax and backward recomputation to keep exact attention IO-optimal.",
+      "dimension": "memory_hierarchy",
+      "confidence": 0.98,
+      "source_method": "FlashAttention",
+      "target_method": "Multi-Head Attention",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "dao_2022_flashattention",
+      "target_id": "beltagy_2020_longformer",
+      "edge_type": "compares",
+      "bottleneck": "Approximate sparse-attention architectures reduce theoretical FLOPs but often remain IO-bound on GPU HBM and do not preserve exact full attention.",
+      "mechanism": "Hardware-aware tiled exact attention cuts HBM reads/writes by a factor proportional to SRAM size M while computing exact attention outputs.",
+      "dimension": "accuracy_efficiency_tradeoff",
+      "confidence": 0.89,
+      "source_method": "FlashAttention",
+      "target_method": "Longformer",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "ainslie_2023_gqa",
+      "target_id": "shazeer_2019_mqa",
+      "edge_type": "improves",
+      "bottleneck": "Multi-Query Attention collapses all KV heads into one, causing noticeable quality degradation and training instability at scale.",
+      "mechanism": "Partition query heads into G groups that each share one KV head and uptrain from MHA checkpoints via mean pooling.",
+      "dimension": "quality_bandwidth_tradeoff",
+      "confidence": 0.96,
+      "source_method": "Grouped-Query Attention",
+      "target_method": "Multi-Query Attention",
+      "method_relation": "variant_of"
+    },
+    {
+      "source_id": "dao_2023_flashattention2",
+      "target_id": "dao_2022_flashattention",
+      "edge_type": "improves",
+      "bottleneck": "FlashAttention under-utilizes GPU thread blocks at long sequence lengths with small batch sizes and incurs excessive shared-memory warp communication.",
+      "mechanism": "Parallelize across the sequence dimension, reduce non-matmul FLOPs, and split Q across warps to eliminate inter-warp writes.",
+      "dimension": "gpu_parallelism",
+      "confidence": 0.98,
+      "source_method": "FlashAttention-2",
+      "target_method": "FlashAttention",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "liu_2023_ringattention",
+      "target_id": "dao_2022_flashattention",
+      "edge_type": "extends",
+      "bottleneck": "Single-device FlashAttention remains bounded by one GPU's memory capacity when scaling to million-token contexts.",
+      "mechanism": "Shard sequences across GPUs in a ring and asynchronously overlap KV block transfers with local blockwise attention computation.",
+      "dimension": "distributed_context",
+      "confidence": 0.95,
+      "source_method": "RingAttention",
+      "target_method": "FlashAttention",
+      "method_relation": "specializes"
+    },
+    {
+      "source_id": "kwon_2023_pagedattention",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "improves",
+      "bottleneck": "Contiguous pre-allocation of serving KV caches wastes 60-80% of allocated KV-cache memory through fragmentation and reserved slots.",
+      "mechanism": "Store KV caches in fixed-size non-contiguous virtual-memory pages with copy-on-write sharing across parallel decoding beams.",
+      "dimension": "serving_memory",
+      "confidence": 0.95,
+      "source_method": "PagedAttention",
+      "target_method": "Transformer",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "deepseek_2024_mla",
+      "target_id": "ainslie_2023_gqa",
+      "edge_type": "replaces",
+      "bottleneck": "Grouped-Query Attention still caches large per-group K and V tensors and loses expressivity as group sharing becomes aggressive.",
+      "mechanism": "Jointly project K and V into a single low-rank latent vector cached at inference and absorb up-projection matrices into Q/O weights.",
+      "dimension": "kv_cache_compression",
+      "confidence": 0.97,
+      "source_method": "Multi-Head Latent Attention",
+      "target_method": "Grouped-Query Attention",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "deepseek_2024_mla",
+      "target_id": "su_2021_rope",
+      "edge_type": "adapts",
+      "bottleneck": "Standard RoPE is position-sensitive and prevents absorbing key up-projection matrices into query weights during latent KV compression.",
+      "mechanism": "Decouple RoPE into a small dedicated shared key vector while keeping the compressed latent KV representation position-free.",
+      "dimension": "kv_cache_compression",
+      "confidence": 0.95,
+      "source_method": "Multi-Head Latent Attention",
+      "target_method": "RoPE",
+      "method_relation": "combines"
+    },
+    {
+      "source_id": "he_2016_resnet",
+      "target_id": "simonyan_2014_vgg",
+      "edge_type": "improves",
+      "bottleneck": "Plain deep convolutional stacks like VGG suffer from optimization degradation where training error rises as depth increases beyond ~20 layers.",
+      "mechanism": "Introduce identity shortcut skip connections so stacked layers learn residual mappings F(x) + x, enabling 100+ layer training.",
+      "dimension": "optimization_depth",
+      "confidence": 0.98,
+      "source_method": "ResNet",
+      "target_method": "VGG",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "dosovitskiy_2020_vit",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "adapts",
+      "bottleneck": "Self-attention over raw image pixels has prohibitive O((HW)^2) complexity compared to 1D token sequences.",
+      "mechanism": "Partition images into non-overlapping 16x16 linear patch embeddings treated directly as token sequences by a standard Transformer encoder.",
+      "dimension": "cross_modal_adaptation",
+      "confidence": 0.97,
+      "source_method": "ViT",
+      "target_method": "Transformer",
+      "method_relation": "specializes"
+    },
+    {
+      "source_id": "dosovitskiy_2020_vit",
+      "target_id": "he_2016_resnet",
+      "edge_type": "compares",
+      "bottleneck": "Convolutional inductive biases limit global receptive fields and scaling efficiency when pre-training on very large image datasets.",
+      "mechanism": "Replace convolutional blocks with global multi-head self-attention over image patches, surpassing ResNet backbones at large data scale.",
+      "dimension": "inductive_bias_scaling",
+      "confidence": 0.93,
+      "source_method": "ViT",
+      "target_method": "ResNet",
+      "method_relation": "inspired_by"
+    },
+    {
+      "source_id": "liu_2021_swin",
+      "target_id": "dosovitskiy_2020_vit",
+      "edge_type": "extends",
+      "bottleneck": "Plain ViT produces single-scale low-resolution feature maps and quadratic global attention cost, making it unsuitable for dense detection and segmentation.",
+      "mechanism": "Build hierarchical multi-scale stages via patch merging and restrict attention to local windows shifted across consecutive layers.",
+      "dimension": "multi_scale_complexity",
+      "confidence": 0.97,
+      "source_method": "Swin Transformer",
+      "target_method": "ViT",
+      "method_relation": "variant_of"
+    },
+    {
+      "source_id": "liu_2022_convnext",
+      "target_id": "he_2016_resnet",
+      "edge_type": "extends",
+      "bottleneck": "Classic ResNet macro/micro designs lag behind hierarchical Vision Transformers under modern training recipes.",
+      "mechanism": "Modernize ResNet step-by-step with a 4x4 patchify stem, 7x7 depthwise convolutions, inverted bottlenecks, GELU, and LayerNorm.",
+      "dimension": "architecture_modernization",
+      "confidence": 0.98,
+      "source_method": "ConvNeXt",
+      "target_method": "ResNet",
+      "method_relation": "variant_of"
+    },
+    {
+      "source_id": "liu_2022_convnext",
+      "target_id": "liu_2021_swin",
+      "edge_type": "compares",
+      "bottleneck": "Shifted-window self-attention adds implementation complexity relative to pure convolutions while achieving similar hierarchical receptive fields.",
+      "mechanism": "Transfer Swin's macro stage ratios and large receptive field design back into pure depthwise convolutions, matching Swin accuracy with simpler kernels.",
+      "dimension": "architecture_simplification",
+      "confidence": 0.95,
+      "source_method": "ConvNeXt",
+      "target_method": "Swin Transformer",
+      "method_relation": "inspired_by"
+    },
+    {
+      "source_id": "woo_2023_convnextv2",
+      "target_id": "liu_2022_convnext",
+      "edge_type": "improves",
+      "bottleneck": "Pure ConvNeXt suffers from inter-channel feature collapse and mask leakage when trained with masked autoencoder self-supervision.",
+      "mechanism": "Pair sparse Fully Convolutional Masked Autoencoder (FCMAE) pre-training with Global Response Normalization (GRN) to enhance channel competition.",
+      "dimension": "self_supervised_convnets",
+      "confidence": 0.98,
+      "source_method": "ConvNeXt V2",
+      "target_method": "ConvNeXt",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "houlsby_2019_adapters",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "extends",
+      "bottleneck": "Full fine-tuning of pre-trained Transformers requires storing a separate full checkpoint copy for every downstream task.",
+      "mechanism": "Freeze base Transformer weights and train small bottleneck adapter layers inserted after attention and FFN sub-layers.",
+      "dimension": "parameter_efficiency",
+      "confidence": 0.95,
+      "source_method": "Adapter Tuning",
+      "target_method": "Transformer",
+      "method_relation": "component_of"
+    },
+    {
+      "source_id": "hu_2021_lora",
+      "target_id": "houlsby_2019_adapters",
+      "edge_type": "replaces",
+      "bottleneck": "Sequential adapter modules add extra layers to the forward pass, increasing inference latency even for small batch sizes.",
+      "mechanism": "Parameterize weight updates as parallel low-rank matrices DeltaW = BA that fold linearly into frozen weights with zero inference overhead.",
+      "dimension": "inference_latency",
+      "confidence": 0.97,
+      "source_method": "LoRA",
+      "target_method": "Adapter Tuning",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "dettmers_2023_qlora",
+      "target_id": "hu_2021_lora",
+      "edge_type": "extends",
+      "bottleneck": "Standard LoRA still holds the frozen base LLM in 16-bit precision, exceeding single-GPU VRAM for 65B+ models.",
+      "mechanism": "Quantize the frozen backbone to 4-bit NormalFloat with double quantization and paged optimizer states while computing with BF16 and LoRA adapters.",
+      "dimension": "training_memory",
+      "confidence": 0.98,
+      "source_method": "QLoRA",
+      "target_method": "LoRA",
+      "method_relation": "combines"
+    },
+    {
+      "source_id": "liu_2024_dora",
+      "target_id": "hu_2021_lora",
+      "edge_type": "improves",
+      "bottleneck": "LoRA couples weight magnitude and direction updates in a single low-rank branch, causing a persistent capacity gap vs full fine-tuning.",
+      "mechanism": "Decompose weights into a trainable scalar magnitude vector and a normalized directional matrix updated via LoRA.",
+      "dimension": "adaptation_capacity",
+      "confidence": 0.96,
+      "source_method": "DoRA",
+      "target_method": "LoRA",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "ouyang_2022_instructgpt",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "extends",
+      "bottleneck": "Next-token pre-training objective is misaligned with following complex user instructions safely and helpfully.",
+      "mechanism": "Fine-tune with human demonstrations, train a pairwise reward model, and optimize the Transformer policy via KL-regularized PPO (RLHF).",
+      "dimension": "alignment",
+      "confidence": 0.95,
+      "source_method": "RLHF",
+      "target_method": "Transformer",
+      "method_relation": "specializes"
+    },
+    {
+      "source_id": "rafailov_2023_dpo",
+      "target_id": "ouyang_2022_instructgpt",
+      "edge_type": "replaces",
+      "bottleneck": "RLHF with PPO requires fitting a separate reward model, maintaining four models in memory, and tuning unstable online RL rollouts.",
+      "mechanism": "Derive a closed-form mapping between reward and optimal policy to optimize human preferences directly with a supervised classification loss.",
+      "dimension": "rl_training_stability",
+      "confidence": 0.98,
+      "source_method": "DPO",
+      "target_method": "RLHF",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "shao_2024_grpo",
+      "target_id": "ouyang_2022_instructgpt",
+      "edge_type": "improves",
+      "bottleneck": "PPO-based RLHF requires training and storing a separate value critic model alongside the policy model and struggles when only sparse final outcomes are scored.",
+      "mechanism": "Sample a group of G outputs per prompt and compute relative advantages by normalizing rewards within the group, eliminating the critic network.",
+      "dimension": "rl_memory_efficiency",
+      "confidence": 0.98,
+      "source_method": "GRPO",
+      "target_method": "RLHF",
+      "method_relation": "optimizes"
+    },
+    {
+      "source_id": "shao_2024_grpo",
+      "target_id": "rafailov_2023_dpo",
+      "edge_type": "compares",
+      "bottleneck": "Offline preference methods like DPO optimize over fixed preference pairs rather than on-policy rollouts scored against verifiable math outcomes.",
+      "mechanism": "Sample online groups of candidate solutions per prompt and score each response relative to its group mean and standard deviation.",
+      "dimension": "on_policy_reasoning",
+      "confidence": 0.92,
+      "source_method": "GRPO",
+      "target_method": "DPO",
+      "method_relation": "inspired_by"
+    }
+  ]
+}
