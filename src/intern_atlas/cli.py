@@ -7,11 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-import httpx
-
-from .builder import build_from_sources
-from .db import connect, graph_stats
-from .remote import DEFAULT_HOSTED_BASE_URL, InternAtlasClient
+from .remote import DEFAULT_HOSTED_BASE_URL
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,8 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument("--max-text-chars", type=int, default=12000)
     p_build.add_argument("--concurrency", type=int, default=4, help="Max concurrent LLM requests.")
     p_build.add_argument("--cache-dir", type=Path, default=None, help="Optional disk cache directory for resumable LLM builds.")
+    p_build.add_argument("--append", action="store_true", help="Append/upsert into an existing DB instead of replacing it cleanly.")
 
-    p_serve = sub.add_parser("serve", help="Serve a local graph with FastAPI.")
+    p_serve = sub.add_parser("serve", help="Serve a local graph with FastAPI (requires intern-atlas[server]).")
     p_serve.add_argument("--db", type=Path, required=True)
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
@@ -46,6 +43,51 @@ def main(argv: list[str] | None = None) -> int:
 
     p_stats = sub.add_parser("stats", help="Print local graph stats.")
     p_stats.add_argument("--db", type=Path, required=True)
+
+    p_patch = sub.add_parser("patch", help="Apply a versioned JSONL community correction patch to a local graph DB.")
+    p_patch.add_argument("--db", type=Path, required=True)
+    p_patch.add_argument("--patch", type=Path, required=True, help="JSONL patch file.")
+
+    p_eval = sub.add_parser("eval-lineage", help="Evaluate NR/ER/CAS lineage recovery against a reference benchmark JSON.")
+    p_eval.add_argument("--db", type=Path, required=True)
+    p_eval.add_argument("--benchmark", type=Path, required=True)
+    p_eval.add_argument("--mode", choices=["bridge", "lineage", "both"], default="both")
+    p_eval.add_argument("--max-depth", type=int, default=8)
+
+    p_grow = sub.add_parser("grow", help="Grow a live methodology-evolution graph from a seed paper or topic (OpenAlex + arXiv).")
+    p_grow.add_argument("--topic", default=None, help="Emerging research topic (e.g. 'test-time scaling').")
+    p_grow.add_argument("--seed", default=None, help="Seed paper arXiv ID, DOI, URL, or title.")
+    p_grow.add_argument("--out", type=Path, default=Path("outputs/grown_atlas.db"))
+    p_grow.add_argument("--json", type=Path, default=None)
+    p_grow.add_argument("--target-papers", type=int, default=40)
+    p_grow.add_argument("--max-candidates", type=int, default=240)
+    p_grow.add_argument("--no-llm", action="store_true", help="Zero-cost structural milestone selection without LLM calls.")
+    p_grow.add_argument("--cache-dir", type=Path, default=None)
+
+    p_hf = sub.add_parser("pull-hf", help="Slice a topic subgraph from HuggingFace OpenRaiser/Intern-Atlas into local SQLite.")
+    p_hf.add_argument("--query", required=True, help="Topic, method, or keyword slice query.")
+    p_hf.add_argument("--out", type=Path, default=Path("outputs/hf_slice.db"))
+    p_hf.add_argument("--dataset", default="OpenRaiser/Intern-Atlas")
+    p_hf.add_argument("--max-papers", type=int, default=80)
+    p_hf.add_argument("--local-source", type=Path, default=None, help="Optional local JSON/JSONL mirror for offline slicing.")
+
+    p_radar = sub.add_parser("radar", help="Run Prior-Art & Reviewer-2 Baseline Radar on a research idea or abstract.")
+    p_radar.add_argument("--db", type=Path, required=True)
+    p_radar.add_argument("--idea", required=True)
+    p_radar.add_argument("--top-k", type=int, default=8)
+
+    p_gaps = sub.add_parser("gaps", help="Find unresolved frontier bottlenecks & cross-branch mechanism transfer candidates.")
+    p_gaps.add_argument("--db", type=Path, required=True)
+    p_gaps.add_argument("--max-gaps", type=int, default=8)
+
+    p_pack = sub.add_parser("pack", help="Export Related Work pack (Markdown/LaTeX matrix, Related Work skeleton, BibTeX, Mermaid).")
+    p_pack.add_argument("--db", type=Path, required=True)
+    p_pack.add_argument("--topic", default="")
+    p_pack.add_argument("--out-dir", type=Path, default=None, help="If set, write matrix.md, table.tex, related_work.tex, refs.bib, lineage.mmd.")
+
+    p_setup = sub.add_parser("setup", help="Install the native Intern Atlas Agent Skill for Claude Code, Codex, or Antigravity.")
+    p_setup.add_argument("--agent", choices=["claude-code", "codex", "antigravity", "all"], default="all")
+    p_setup.add_argument("--target-dir", type=Path, default=None, help="Optional custom skills directory.")
 
     p_remote = sub.add_parser("remote", help="Call the hosted Intern Atlas API.")
     remote_sub = p_remote.add_subparsers(dest="remote_command", required=True)
@@ -82,9 +124,10 @@ def main(argv: list[str] | None = None) -> int:
 
     r_evidence = remote_sub.add_parser("evidence")
     r_evidence.add_argument("text")
-    r_evidence.add_argument("--max-papers", type=int, default=20)
-    r_evidence.add_argument("--max-edges", type=int, default=40)
+    r_evidence.add_argument("--max-papers", type=int, default=None)
+    r_evidence.add_argument("--max-edges", type=int, default=None)
     r_evidence.add_argument("--mode", choices=["light", "balanced", "deep"], default="balanced")
+    r_evidence.add_argument("--engine", choices=["auto", "fast", "native"], default="auto")
     r_evidence.add_argument("--depth", type=int, default=None)
     r_evidence.add_argument("--year-from", type=int, default=None)
     r_evidence.add_argument("--year-to", type=int, default=None)
@@ -147,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "build":
+        from .builder import build_from_sources
+
         result = build_from_sources(
             inputs=args.input,
             pdf_dirs=args.pdf_dir,
@@ -161,14 +206,21 @@ def main(argv: list[str] | None = None) -> int:
             arxiv_ids=args.arxiv,
             concurrency=args.concurrency,
             cache_dir=args.cache_dir,
+            replace_db=not args.append,
         )
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "serve":
-        import uvicorn
-
-        from .server import create_app
+        try:
+            import uvicorn
+            from .server import create_app
+        except ImportError as exc:
+            print(
+                f'Missing optional server dependency ({exc.name}). Install with: pip install "intern-atlas[server]"',
+                file=sys.stderr,
+            )
+            return 1
 
         uvicorn.run(create_app(args.db), host=args.host, port=args.port)
         return 0
@@ -185,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
         return server.serve_stdio()
 
     if args.command == "stats":
+        from .db import connect, graph_stats
+
         conn = connect(args.db, readonly=True)
         try:
             print(json.dumps(graph_stats(conn), indent=2))
@@ -192,7 +246,158 @@ def main(argv: list[str] | None = None) -> int:
             conn.close()
         return 0
 
+    if args.command == "patch":
+        from .db import apply_patch_jsonl
+
+        res = apply_patch_jsonl(args.db, args.patch)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "eval-lineage":
+        from .db import connect
+        from .evidence import evaluate_lineage_benchmark
+
+        raw = json.loads(args.benchmark.read_text(encoding="utf-8"))
+        chains = raw.get("chains") if isinstance(raw, dict) else raw
+        conn = connect(args.db, readonly=True)
+        try:
+            if args.mode == "both":
+                out = {
+                    "bridge": evaluate_lineage_benchmark(conn, chains, mode="bridge", max_depth=args.max_depth),
+                    "lineage": evaluate_lineage_benchmark(conn, chains, mode="lineage", max_depth=args.max_depth),
+                }
+            else:
+                out = evaluate_lineage_benchmark(conn, chains, mode=args.mode, max_depth=args.max_depth)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        finally:
+            conn.close()
+        return 0
+
+    if args.command == "grow":
+        from .grow import grow_atlas
+
+        res = grow_atlas(
+            topic=args.topic,
+            seed=args.seed,
+            out_db=args.out,
+            out_json=args.json,
+            target_papers=args.target_papers,
+            use_llm=not args.no_llm,
+            max_candidates=args.max_candidates,
+            cache_dir=args.cache_dir,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "pull-hf":
+        from .grow import pull_hf_subset
+
+        res = pull_hf_subset(
+            query=args.query,
+            out_db=args.out,
+            dataset=args.dataset,
+            max_papers=args.max_papers,
+            local_source=args.local_source,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "radar":
+        from .db import connect
+        from .research import prior_art_radar
+
+        conn = connect(args.db, readonly=True)
+        try:
+            print(json.dumps(prior_art_radar(conn, idea=args.idea, top_k=args.top_k), ensure_ascii=False, indent=2))
+        finally:
+            conn.close()
+        return 0
+
+    if args.command == "gaps":
+        from .db import connect
+        from .research import frontier_gaps
+
+        conn = connect(args.db, readonly=True)
+        try:
+            print(json.dumps(frontier_gaps(conn, max_gaps=args.max_gaps), ensure_ascii=False, indent=2))
+        finally:
+            conn.close()
+        return 0
+
+    if args.command == "pack":
+        from .db import connect
+        from .research import export_paper_pack
+
+        conn = connect(args.db, readonly=True)
+        try:
+            pack = export_paper_pack(conn, topic=args.topic)
+        finally:
+            conn.close()
+        if args.out_dir:
+            args.out_dir.mkdir(parents=True, exist_ok=True)
+            (args.out_dir / "matrix.md").write_text(pack["matrix_markdown"] + "\n", encoding="utf-8")
+            (args.out_dir / "table.tex").write_text(pack["latex_table"] + "\n", encoding="utf-8")
+            (args.out_dir / "related_work.tex").write_text(pack["related_work_tex"] + "\n", encoding="utf-8")
+            (args.out_dir / "refs.bib").write_text(pack["bibtex"], encoding="utf-8")
+            (args.out_dir / "lineage.mmd").write_text(pack["mermaid"] + "\n", encoding="utf-8")
+            print(json.dumps({"out_dir": str(args.out_dir), "counts": pack["counts"]}, ensure_ascii=False, indent=2))
+        else:
+            print(json.dumps(pack, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "setup":
+        from importlib import resources as importlib_resources
+
+        skill_content: str | None = None
+        try:
+            bundled = importlib_resources.files("intern_atlas").joinpath("data/SKILL.md")
+            if bundled.is_file():
+                skill_content = bundled.read_text(encoding="utf-8")
+        except Exception:
+            skill_content = None
+        if skill_content is None:
+            fallback_src = Path(__file__).resolve().parents[2] / "skills" / "intern-atlas" / "SKILL.md"
+            if fallback_src.is_file():
+                skill_content = fallback_src.read_text(encoding="utf-8")
+        if skill_content is None:
+            print("Bundled SKILL.md not found in package data or repository checkout.", file=sys.stderr)
+            return 1
+        home = Path.home()
+        targets: list[Path] = []
+        if args.target_dir:
+            targets.append(args.target_dir / "intern-atlas" / "SKILL.md")
+        else:
+            if args.agent in {"claude-code", "all"}:
+                targets.append(home / ".claude" / "skills" / "intern-atlas" / "SKILL.md")
+            if args.agent in {"codex", "all"}:
+                targets.append(home / ".codex" / "skills" / "intern-atlas" / "SKILL.md")
+            if args.agent in {"antigravity", "all"}:
+                targets.append(home / ".agents" / "skills" / "intern-atlas" / "SKILL.md")
+        installed: list[str] = []
+        for dest in targets:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(skill_content, encoding="utf-8")
+            installed.append(str(dest))
+        print(
+            json.dumps(
+                {
+                    "installed_skills": installed,
+                    "mcp_config": {
+                        "mcpServers": {
+                            "intern-atlas": {"command": "intern-atlas", "args": ["mcp", "--remote"]}
+                        }
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
     if args.command == "remote":
+        import httpx
+        from .remote import InternAtlasClient
+
         client = InternAtlasClient(args.base_url, api_key=args.api_key)
         try:
             try:
@@ -217,6 +422,7 @@ def main(argv: list[str] | None = None) -> int:
                         max_papers=args.max_papers,
                         max_edges=args.max_edges,
                         mode=args.mode,
+                        engine=args.engine,
                         depth=args.depth,
                         year_from=args.year_from,
                         year_to=args.year_to,

@@ -6,6 +6,14 @@
 
 <p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">浏览图谱 ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">网页看板 ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">论文</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">数据集</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API 文档</a></p>
 
+> **证据边界速览** — 在引用任何演进结论前，请先确认当前查询所在的数据层：
+>
+> | 使用模式 | 规模口径 | 关系生成方式 | 原文引句 (`contexts`) | 适用场景 |
+> | --- | --- | --- | --- | --- |
+> | **在线托管图谱 (`--remote`)** | 约 420 万总节点（103 万全文论文 + 外部引用占位节点），941 万带类型边 | 全库引文解析 + 两阶段模型分类（抽查边类型准确率 70.4%）+ SGT-MCTS | 托管端可用 | 广域文献谱系追溯与代表作邻域调研 |
+> | **本地 LLM 建图** | 你自己的 PDF / `.bib` / arXiv 集合 | 本地尾页参考文献与正文引句锚定 + LLM 抽取瓶颈/机制/代价 | 命中参考文献时附原句（`llm_grounded`）；否则标为 `llm_abstract_only` | 课题组文献库与专题综述整理 |
+> | **本地离线 (`--no-llm`)** | 本地文件 | 人工精标边（`curated`）或词面共现启发式（`heuristic`） | 仅精标/补丁边提供 | 零密钥快速验证与精标谱系探索 |
+
 ## 网页看板预览
 
 浏览器直接打开即可使用，无需安装或配置密钥：
@@ -57,7 +65,7 @@
 
 > 帮我把 `https://github.com/OpenRaiser/Intern-Atlas` 克隆到本地安装好，并按仓库说明配好 MCP 服务（默认 `intern-atlas mcp --remote` 直连在线图谱），测通后告诉我。
 
-也可以手动安装并配置 MCP（接入本地自建图谱时，把 `--remote` 换为 `--db /path/to/outputs/curated.db`）：
+也可以安装轻量核心包（直连 `--remote` 仅需 `httpx`，无需安装 PyMuPDF 或 FastAPI）并配置 MCP（接入本地自建图谱时，把 `--remote` 换为 `--db /path/to/outputs/curated.db`）：
 
 ```bash
 git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
@@ -75,22 +83,50 @@ pip install -e ./Intern-Atlas
 }
 ```
 
-**内置 6 个 MCP 工具**：`intern_atlas_evidence_context` · `intern_atlas_search_papers` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path`。
+**内置 12 个 MCP 工具 + 3 个 MCP Prompts**（附官方科研技能 [skills/intern-atlas/SKILL.md](skills/intern-atlas/SKILL.md)，可运行 `intern-atlas setup --agent all` 一键安装）：
+- **4 个高层科研复合工具**（共享持久化 `ResearchCase` `case_id@rev`，Agent 2 轮调用即可打完开题查重 + Related Work）：`atlas_landscape` · `atlas_idea_radar` · `atlas_frontier` · `atlas_related_work`。
+- **8 个细粒度下钻工具**：`intern_atlas_evidence_context`（默认省 Token 的 `format="compact"`，可选 `"full"`/`"prompt"`）· `intern_atlas_search_papers` · `intern_atlas_get_paper` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path`（支持 `mode="bridge"|"lineage"`）· `intern_atlas_evolution_chain`。
+
+### 活图谱实时生长、科研决策工作流与 2025–2026 前沿专题
+
+30 秒内给任意新方向或 arXiv/DOI 种子实时长出“方法的 Git Log”（OpenAlex + arXiv，内置无 LLM `1000 → 40` 里程碑选核与“只读 5 篇”精读路线），或直接运行 Idea 防撞车雷达、技术债开放瓶颈扫描与 LaTeX/BibTeX/Mermaid 论文素材包导出：
+
+```bash
+# 1. 从种子论文或前沿主题实时长出方法演化图（无需 LLM Key 即可出骨架，有 Key 自动精读机制）
+intern-atlas grow --seed 2501.12948 --topic "Reasoning RL GRPO" --out outputs/r1.db --no-llm
+
+# 2. 从 HuggingFace OpenRaiser/Intern-Atlas 按主题切出本地子库
+intern-atlas pull-hf --query "FlashAttention" --out outputs/hf_flash.db
+
+# 3. 对 Idea 做防撞车 + Reviewer-2 必引基线体检、扫描前沿未解瓶颈、一键导出 Related Work 套件
+intern-atlas build --input examples/atlases/reasoning_rl.json --out outputs/reasoning_rl.db --no-llm --max-pairs 0
+intern-atlas radar --db outputs/reasoning_rl.db --idea "Remove length bias and use sequence-level importance ratios in GRPO for MoE reasoning"
+intern-atlas gaps --db outputs/reasoning_rl.db
+intern-atlas pack --db outputs/reasoning_rl.db --topic "Reasoning RL" --out-dir outputs/paper_pack
+
+# 4. 为 Claude Code / Codex / Antigravity 一键安装官方 Research Skill
+intern-atlas setup --agent all
+```
+
+内置 3 个 2025–2026 前沿专题图谱包（Web 画布顶栏支持一键切换，并提供 **Merge Expand 增量展开、Compare 对比矩阵、Frontier Gaps 弧光、Idea 雷达与离线单文件 HTML 汇报导出**）：
+- [examples/atlases/reasoning_rl.json](examples/atlases/reasoning_rl.json)（`CoT → PRM / s1` vs `GRPO → DeepSeek-R1 → Dr. GRPO / DAPO / GSPO → ProRL`）
+- [examples/atlases/agentic_coding.json](examples/atlases/agentic_coding.json)（`ReAct → SWE-agent / CodeAct / Agentless / mini-SWE-agent / SWE-smith → R2E-Gym`）
+- [examples/atlases/world_models.json](examples/atlases/world_models.json)（`DiT → GameNGen / Genie / Wan2.1 → Matrix-Game 2.0 → DreamZero`）
 
 **示例提示词**：
-- **追溯方法演进脉络并写 Related Work**：*「帮我查一下 `FlashAttention` 是如何从 `Transformer` 演进过来的，列出每一跳的前序瓶颈（bottleneck）与新机制（mechanism），再导出带引用的 Related Work 段落和 BibTeX。」*
-- **围绕代表作做邻域调研与切入点发现**：*「以蛋白质逆折叠代表作 `PiFold` 为锚点展开上下游邻域，对比它的上游先驱（GVP、ProteinMPNN）与后续改进工作各自解决了什么瓶颈，再帮我找两个尚未被解决的研究切入点。」*
+- **追溯方法演进脉络并写有出处的 Related Work**：*「帮我查一下 `FlashAttention` 是如何从 `Transformer` 演进过来的，逐跳列出论文 ID、前序瓶颈（bottleneck）、新机制（mechanism）、新增代价（tradeoff）、置信度与来源标记（provenance），再基于已核实 ID 导出 Related Work 段落和 BibTeX。」*
+- **围绕代表作做邻域调研与瓶颈审计**：*「以蛋白质逆折叠代表作 `PiFold` 为锚点展开上下游邻域，对比上游先驱（GVP、ProteinMPNN）与后续改进工作的瓶颈和机制，再列出本次检索证据范围内尚未发现明确解决记录的两个瓶颈（清晰区分证据事实与推断）。」*
 
 ## 快速开始
 
-**安装。** 需要 Python 3.10 或更高版本。macOS 和 Linux 用户在 Bash 中运行：
+**安装。** 需要 Python 3.10 或更高版本。基础包仅含 `httpx`（满足远程 CLI 与 MCP），本地工作台加装 `[server]`，PDF 解析加装 `[pdf]`，或一次安装 `[all]`：
 
 ```bash
 git clone https://github.com/OpenRaiser/Intern-Atlas.git
 cd Intern-Atlas
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -e ".[all]"
 ```
 
 <details>
@@ -100,7 +136,7 @@ python -m pip install -e .
 git clone https://github.com/OpenRaiser/Intern-Atlas.git
 cd Intern-Atlas
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install -e ".[all]"
 ```
 
 在当前 PowerShell 窗口中，从仓库根目录运行后续命令，并将命令开头的 `intern-atlas` 换成 `.\.venv\Scripts\intern-atlas.exe`。
@@ -151,21 +187,21 @@ intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json out
 
 ## 用自己的论文建图
 
-在运行构建器的终端中设置 API 地址、密钥和模型名。客户端会在基础地址末尾追加 `/chat/completions`。以下为 Bash 写法。
+在运行构建器的终端中设置 API 地址、密钥和模型名。客户端会在基础地址末尾追加 `/chat/completions`（继续向后兼容旧版 `S4S_LLM_*` 与 `OPENAI_*` 变量）。以下为 Bash 写法。
 
 ```bash
-export S4S_LLM_BASE_URL="https://your-openai-compatible-host/v1"
-export S4S_LLM_API_KEY="YOUR_API_KEY"
-export S4S_LLM_MODELS="gpt-4o-mini"
+export INTERN_ATLAS_LLM_BASE_URL="https://your-openai-compatible-host/v1"
+export INTERN_ATLAS_LLM_API_KEY="YOUR_API_KEY"
+export INTERN_ATLAS_LLM_MODELS="gpt-4o-mini"
 ```
 
 <details>
 <summary>在 PowerShell 中设置同样的环境变量</summary>
 
 ```powershell
-$env:S4S_LLM_BASE_URL = "https://your-openai-compatible-host/v1"
-$env:S4S_LLM_API_KEY = "YOUR_API_KEY"
-$env:S4S_LLM_MODELS = "gpt-4o-mini"
+$env:INTERN_ATLAS_LLM_BASE_URL = "https://your-openai-compatible-host/v1"
+$env:INTERN_ATLAS_LLM_API_KEY = "YOUR_API_KEY"
+$env:INTERN_ATLAS_LLM_MODELS = "gpt-4o-mini"
 ```
 
 下文的多行 CLI 和 curl 示例使用 Bash 的续行语法。在 PowerShell 中，请将同一条命令及其参数写在一行。
@@ -174,9 +210,9 @@ $env:S4S_LLM_MODELS = "gpt-4o-mini"
 
 请将 API 密钥、`.env` 文件、生成的数据库和 PDF 语料保存在版本库之外。
 
-构建器先抽取方法名，按词汇重合程度选出最多 120 对候选论文，再把每对论文的摘要信息发给模型分类。某次分类调用失败时，该论文对会改用规则计分。构建结果里的 `llm_used` 表示是否配置了模型客户端。[构建代码](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L66) · [CLI 默认参数](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/cli.py#L28)
+构建器会抽取论文元数据（含年份、作者、会议与 PDF 尾页参考文献），优先对命中引文的论文对按篇轮转配额筛选候选（默认上限 120 对），并带指数退避重试地调用模型抽取瓶颈、机制与新增代价（`tradeoff`）。每条边均记录来源标记 `provenance`（`curated` / `llm_grounded` / `llm_abstract_only` / `heuristic` / `patch`）。[构建代码](src/intern_atlas/builder.py) · [CLI 默认参数](src/intern_atlas/cli.py)
 
-如需备用模型，可把 `S4S_LLM_MODELS` 设为逗号分隔的列表，例如 `model-a,model-b,model-c`。
+如需备用模型，可把 `INTERN_ATLAS_LLM_MODELS` 设为逗号分隔的列表，例如 `model-a,model-b,model-c`。
 
 **从 PDF 目录读取。** 下面的命令每篇最多读八页，同时最多向模型发送六个请求。再次运行时，构建器会复用已缓存的抽取和分类结果。
 
@@ -364,7 +400,15 @@ curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
 | 本地模型辅助模式 | 模型根据摘要信息对候选论文对分类，单次调用出错时改用规则 | 将关系描述与原文对照。本地写入器会把 `contexts_json` 初始化为空列表。 |
 | 论文中的研究图谱 | 从语料中解析参考文献，根据引用处的文字分类，并附上证据 | 阅读引用原文，判断它能否支持这条关系及其方向。 |
 
-[本地论文对分类器](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L269) · [SQLite 写入逻辑](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/db.py#L144) · [论文中的建图流程](https://arxiv.org/html/2604.28158v2#S3.SS2)
+[本地论文对分类器](src/intern_atlas/builder.py) · [SQLite 写入与版本迁移](src/intern_atlas/db.py) · [论文中的建图流程](https://arxiv.org/html/2604.28158v2#S3.SS2)
+
+你可以直接在本地复现**最短桥接路径（`mode=bridge`，遇跨代直引捷径时会跳过 ResNeXt）**与**机制覆盖主干谱系恢复（`mode=lineage`）**的 `NR / ER / CAS` 指标差异，或用版本化 JSONL 补丁修订边证据：
+
+```bash
+intern-atlas build --input examples/benchmark_lineages.json --out outputs/bench.db --no-llm --max-pairs 0
+intern-atlas eval-lineage --db outputs/bench.db --benchmark examples/benchmark_lineages.json --mode both
+intern-atlas patch --db outputs/curated.db --patch examples/sample_patch.jsonl
+```
 
 ### 一条引用如何成为图中可追溯的边
 

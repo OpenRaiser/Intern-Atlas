@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import html as html_lib
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -213,6 +214,10 @@ def _wrap_static_doc_page(title: str, body_html: str, *, active: str, root_prefi
     }}
     .doc-shell ul, .doc-shell ol {{ padding-left: 22px; margin: 0 0 16px; }}
     .doc-shell li {{ margin: 6px 0; }}
+    .topbar-docs {{
+      display: inline-flex;
+      gap: 14px;
+    }}
     @media (max-width: 720px) {{
       .topbar {{ padding: 0 14px; gap: 10px; }}
       .topbar-docs {{ display: none; }}
@@ -226,7 +231,7 @@ def _wrap_static_doc_page(title: str, body_html: str, *, active: str, root_prefi
     <div class="topbar-left">
       <a class="wordmark" href="{root_prefix}">Intern Atlas</a>
       <a class="workspace-link" href="{root_prefix}">← Workspace</a>
-      <span class="topbar-docs" style="display:inline-flex;gap:14px">{nav_html}</span>
+      <span class="topbar-docs">{nav_html}</span>
     </div>
     <div class="topbar-right">
       <a class="nav-link" href="{other_lang_href}">{other_lang_label}</a>
@@ -239,29 +244,60 @@ def _wrap_static_doc_page(title: str, body_html: str, *, active: str, root_prefi
 </html>"""
 
 
-def _copy_referenced_assets(out_dir: Path) -> int:
-    referenced: set[str] = set()
-    for md_name in ("README.md", "README.zh-CN.md"):
-        p = REPO_ROOT / md_name
-        if p.is_file():
-            txt = p.read_text(encoding="utf-8")
-            referenced.update(re.findall(r"assets/([A-Za-z0-9._-]+)", txt))
+class _AssetRefParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.assets: set[str] = set()
 
+    def _capture_url(self, raw: str) -> None:
+        val = (raw or "").strip().split("?", 1)[0].split("#", 1)[0]
+        if val.startswith(("http://", "https://", "//", "data:", "mailto:")):
+            return
+        m = re.search(r"(?:^|/|\.\./)assets/([A-Za-z0-9._/-]+)$", val)
+        if m:
+            rel = m.group(1).lstrip("/")
+            if ".." not in rel.split("/"):
+                self.assets.add(rel)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for k, v in attrs:
+            if not v:
+                continue
+            if k in {"src", "href"}:
+                self._capture_url(v)
+            elif k == "srcset":
+                for cand in v.split(","):
+                    parts = cand.strip().split()
+                    if parts:
+                        self._capture_url(parts[0])
+
+
+def _copy_referenced_assets(out_dir: Path, rendered_html_pages: list[str]) -> int:
+    parser = _AssetRefParser()
+    for page_html in rendered_html_pages:
+        parser.feed(page_html)
+    referenced = parser.assets
+
+    assets_root = (REPO_ROOT / "assets").resolve()
     assets_out = out_dir / "assets"
     assets_out.mkdir(parents=True, exist_ok=True)
     copied = 0
-    for name in sorted(referenced):
-        if name.endswith(".mp4"):
+    missing: list[str] = []
+    for rel_name in sorted(referenced):
+        if rel_name.endswith(".mp4"):
             continue
-        local_file = REPO_ROOT / "assets" / name
-        if local_file.is_file():
-            shutil.copy2(local_file, assets_out / name)
+        local_file = (assets_root / rel_name).resolve()
+        dest_file = assets_out / rel_name
+        if assets_root in local_file.parents and local_file.is_file():
+            dest_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(local_file, dest_file)
             copied += 1
             continue
+        blob_written = False
         try:
             chk = subprocess.run(
                 ["git", "cat-file", "--batch-check=%(objectsize:disk)"],
-                input=f"HEAD:assets/{name}\n".encode("utf-8"),
+                input=f"HEAD:assets/{rel_name}\n".encode("utf-8"),
                 cwd=REPO_ROOT,
                 capture_output=True,
                 timeout=2.0,
@@ -270,24 +306,37 @@ def _copy_referenced_assets(out_dir: Path) -> int:
             sz = chk.stdout.decode("utf-8", errors="replace").strip()
             if chk.returncode == 0 and sz.isdigit() and int(sz) > 0:
                 blob = subprocess.run(
-                    ["git", "cat-file", "blob", f"HEAD:assets/{name}"],
+                    ["git", "cat-file", "blob", f"HEAD:assets/{rel_name}"],
                     cwd=REPO_ROOT,
                     capture_output=True,
                     timeout=3.0,
                     check=False,
                 )
                 if blob.returncode == 0 and blob.stdout:
-                    (assets_out / name).write_bytes(blob.stdout)
+                    dest_file.parent.mkdir(parents=True, exist_ok=True)
+                    dest_file.write_bytes(blob.stdout)
                     copied += 1
+                    blob_written = True
         except Exception:
-            continue
+            blob_written = False
+        if not blob_written:
+            missing.append(rel_name)
+    if missing:
+        raise FileNotFoundError(f"Missing referenced static assets: {', '.join(missing)}")
     return copied
 
 
-def _build_presets(out_dir: Path, *, offline: bool) -> int:
+def _build_presets(
+    out_dir: Path,
+    *,
+    offline: bool,
+    preloaded_fallback: dict[str, dict] | None = None,
+    strict_presets: bool = False,
+) -> int:
     data_dir = out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    presets: dict[str, dict] = {}
+    presets: dict[str, dict] = dict(preloaded_fallback or {})
+
     if not offline:
         client = InternAtlasClient(timeout_seconds=15.0)
         try:
@@ -301,12 +350,17 @@ def _build_presets(out_dir: Path, *, offline: bool) -> int:
                         depth=1,
                         include_prompt_context=True,
                     )
-                    if pack.get("papers"):
+                    if pack.get("papers") and pack.get("status") != "partial":
                         presets[q.lower()] = pack
                 except Exception as exc:
                     print(f"[warn] skipped preset {q!r}: {exc}", file=sys.stderr)
         finally:
             client.close()
+
+    if strict_presets and not presets:
+        raise RuntimeError(
+            "Refusing to publish empty presets.json (upstream unavailable and no verified fallback snapshot)."
+        )
     (data_dir / "presets.json").write_text(
         json.dumps(presets, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
@@ -314,33 +368,54 @@ def _build_presets(out_dir: Path, *, offline: bool) -> int:
     return len(presets)
 
 
-def build_pages(out_dir: Path, *, offline: bool = False) -> dict[str, int]:
+def build_pages(
+    out_dir: Path,
+    *,
+    offline: bool = False,
+    fallback_presets: Path | None = None,
+    strict_presets: bool = False,
+) -> dict[str, int]:
+    # Pre-load fallback presets BEFORE rmtree(out_dir) so pointing fallback inside out_dir works safely!
+    preloaded_fallback: dict[str, dict] = {}
+    if fallback_presets and fallback_presets.is_file():
+        try:
+            loaded = json.loads(fallback_presets.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                preloaded_fallback = {
+                    k: v
+                    for k, v in loaded.items()
+                    if isinstance(v, dict) and v.get("papers") and v.get("status") != "partial"
+                }
+        except Exception as exc:
+            print(f"[warn] could not load fallback presets {fallback_presets}: {exc}", file=sys.stderr)
+
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     # 1. Hosted-only interactive workspace
-    (out_dir / "index.html").write_text(render_hosted_pages_html(), encoding="utf-8")
+    index_html = render_hosted_pages_html()
+    (out_dir / "index.html").write_text(index_html, encoding="utf-8")
+
+    rendered_pages: list[str] = [index_html]
 
     # 2. Static documentation routes (/readme/, /readme/en/, /docs/*.html)
     readme_zh = REPO_ROOT / "README.zh-CN.md"
     if readme_zh.is_file():
         (out_dir / "readme").mkdir(parents=True, exist_ok=True)
         body = _rewrite_static_doc_links(_render_markdown_body(readme_zh.read_text(encoding="utf-8")), root_prefix="../")
-        (out_dir / "readme" / "index.html").write_text(
-            _wrap_static_doc_page("README.zh-CN.md", body, active="zh", root_prefix="../"),
-            encoding="utf-8",
-        )
+        page = _wrap_static_doc_page("README.zh-CN.md", body, active="zh", root_prefix="../")
+        (out_dir / "readme" / "index.html").write_text(page, encoding="utf-8")
+        rendered_pages.append(page)
 
     readme_en = REPO_ROOT / "README.md"
     if readme_en.is_file():
         (out_dir / "readme" / "en").mkdir(parents=True, exist_ok=True)
         body = _rewrite_static_doc_links(_render_markdown_body(readme_en.read_text(encoding="utf-8")), root_prefix="../../")
-        (out_dir / "readme" / "en" / "index.html").write_text(
-            _wrap_static_doc_page("README.md", body, active="en", root_prefix="../../"),
-            encoding="utf-8",
-        )
+        page = _wrap_static_doc_page("README.md", body, active="en", root_prefix="../../")
+        (out_dir / "readme" / "en" / "index.html").write_text(page, encoding="utf-8")
+        rendered_pages.append(page)
 
     docs_out = out_dir / "docs"
     docs_out.mkdir(parents=True, exist_ok=True)
@@ -353,10 +428,9 @@ def build_pages(out_dir: Path, *, offline: bool = False) -> dict[str, int]:
         src = REPO_ROOT / "docs" / md_name
         if src.is_file():
             body = _rewrite_static_doc_links(_render_markdown_body(src.read_text(encoding="utf-8")), root_prefix="../")
-            (docs_out / md_name.replace(".md", ".html")).write_text(
-                _wrap_static_doc_page(md_name, body, active=key, root_prefix="../"),
-                encoding="utf-8",
-            )
+            page = _wrap_static_doc_page(md_name, body, active=key, root_prefix="../")
+            (docs_out / md_name.replace(".md", ".html")).write_text(page, encoding="utf-8")
+            rendered_pages.append(page)
 
     # 3. Supporting files (LICENSE, examples, assets, pre-baked presets)
     lic = REPO_ROOT / "LICENSE"
@@ -366,8 +440,13 @@ def build_pages(out_dir: Path, *, offline: bool = False) -> dict[str, int]:
     if ex_dir.is_dir():
         shutil.copytree(ex_dir, out_dir / "examples", dirs_exist_ok=True)
 
-    assets_copied = _copy_referenced_assets(out_dir)
-    presets_baked = _build_presets(out_dir, offline=offline)
+    assets_copied = _copy_referenced_assets(out_dir, rendered_pages)
+    presets_baked = _build_presets(
+        out_dir,
+        offline=offline,
+        preloaded_fallback=preloaded_fallback,
+        strict_presets=strict_presets,
+    )
     return {"assets": assets_copied, "presets": presets_baked}
 
 
@@ -375,8 +454,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="dist", help="Output directory for static GitHub Pages files.")
     parser.add_argument("--offline", action="store_true", help="Skip live preset snapshot pre-fetching.")
+    parser.add_argument(
+        "--fallback-presets",
+        type=Path,
+        default=None,
+        help="Optional existing verified presets.json to preserve if live refresh fails.",
+    )
+    parser.add_argument(
+        "--strict-presets",
+        action="store_true",
+        help="Fail the build instead of emitting an empty presets.json if no presets could be loaded.",
+    )
     args = parser.parse_args()
-    summary = build_pages((REPO_ROOT / args.out).resolve(), offline=args.offline)
+    summary = build_pages(
+        (REPO_ROOT / args.out).resolve(),
+        offline=args.offline,
+        fallback_presets=args.fallback_presets,
+        strict_presets=args.strict_presets,
+    )
     print(json.dumps({"out": args.out, **summary}, indent=2))
     return 0
 

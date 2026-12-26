@@ -1,0 +1,223 @@
+{
+  "description": "Reproducible mini lineage benchmark contrasting shortest-hop bridge search vs mechanism-covering lineage recovery (NR / ER / CAS).",
+  "papers": [
+    {
+      "paper_id": "simonyan_2014_vgg",
+      "title": "Very Deep Convolutional Networks for Large-Scale Image Recognition",
+      "year": 2015,
+      "venue": "ICLR",
+      "authors": ["Karen Simonyan", "Andrew Zisserman"],
+      "abstract": "VGG stacks uniform 3x3 convolutions to push ConvNet depth to 16-19 layers.",
+      "methods": [{"name": "VGG", "relationship": "introduces", "confidence": 0.99}]
+    },
+    {
+      "paper_id": "he_2016_resnet",
+      "title": "Deep Residual Learning for Image Recognition",
+      "year": 2016,
+      "venue": "CVPR",
+      "authors": ["Kaiming He", "Xiangyu Zhang", "Shaoqing Ren", "Jian Sun"],
+      "abstract": "ResNet introduces identity shortcut connections to resolve optimization degradation in very deep networks.",
+      "methods": [
+        {"name": "ResNet", "relationship": "introduces", "confidence": 0.99},
+        {"name": "VGG", "relationship": "extends", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "xie_2017_resnext",
+      "title": "Aggregated Residual Transformations for Deep Neural Networks",
+      "year": 2017,
+      "venue": "CVPR",
+      "authors": ["Saining Xie", "Ross Girshick", "Piotr Dollár", "Zhuowen Tu", "Kaiming He"],
+      "abstract": "ResNeXt replaces standard bottleneck blocks with grouped multi-branch convolutions, introducing cardinality as a new scaling dimension.",
+      "methods": [
+        {"name": "ResNeXt", "relationship": "introduces", "confidence": 0.99},
+        {"name": "ResNet", "relationship": "extends", "confidence": 0.97}
+      ]
+    },
+    {
+      "paper_id": "liu_2022_convnext",
+      "title": "A ConvNet for the 2020s",
+      "year": 2022,
+      "venue": "CVPR",
+      "authors": ["Zhuang Liu", "Hanzi Mao", "Chao-Yuan Wu", "Christoph Feichtenhofer", "Trevor Darrell", "Saining Xie"],
+      "abstract": "ConvNeXt modernizes ResNet/ResNeXt with depthwise 7x7 convolutions, inverted bottlenecks, and LayerNorm.",
+      "methods": [
+        {"name": "ConvNeXt", "relationship": "introduces", "confidence": 0.99},
+        {"name": "ResNeXt", "relationship": "extends", "confidence": 0.97},
+        {"name": "ResNet", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "woo_2023_convnextv2",
+      "title": "ConvNeXt V2: Co-designing and Scaling ConvNets with Masked Autoencoders",
+      "year": 2023,
+      "venue": "CVPR",
+      "authors": ["Sanghyun Woo", "Shoubhik Debnath", "Ronghang Hu", "Xinlei Chen", "Zhuang Liu", "In So Kweon", "Saining Xie"],
+      "abstract": "ConvNeXt V2 introduces FCMAE self-supervised pretraining and Global Response Normalization to eliminate feature collapse.",
+      "methods": [
+        {"name": "ConvNeXt V2", "relationship": "introduces", "confidence": 0.99},
+        {"name": "ConvNeXt", "relationship": "extends", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "vaswani_2017_transformer",
+      "title": "Attention Is All You Need",
+      "year": 2017,
+      "venue": "NeurIPS",
+      "authors": ["Ashish Vaswani", "Noam Shazeer"],
+      "abstract": "Transformer introduces multi-head self-attention for sequence transduction.",
+      "methods": [{"name": "Transformer", "relationship": "introduces", "confidence": 0.99}]
+    },
+    {
+      "paper_id": "shazeer_2019_mqa",
+      "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+      "year": 2019,
+      "venue": "arXiv",
+      "authors": ["Noam Shazeer"],
+      "abstract": "Multi-Query Attention shares one K/V head across all query heads to cut KV-cache memory bandwidth.",
+      "methods": [{"name": "Multi-Query Attention", "relationship": "introduces", "confidence": 0.98}]
+    },
+    {
+      "paper_id": "ainslie_2023_gqa",
+      "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+      "year": 2023,
+      "venue": "EMNLP",
+      "authors": ["Joshua Ainslie", "James Lee-Thorp"],
+      "abstract": "Grouped-Query Attention groups query heads to recover MHA quality at near-MQA decoding speed.",
+      "methods": [{"name": "Grouped-Query Attention", "relationship": "introduces", "confidence": 0.98}]
+    },
+    {
+      "paper_id": "deepseek_2024_mla",
+      "title": "DeepSeek-V2: Multi-Head Latent Attention",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["DeepSeek-AI"],
+      "abstract": "Multi-Head Latent Attention compresses K/V projections into a low-rank latent vector with decoupled RoPE.",
+      "methods": [{"name": "Multi-Head Latent Attention", "relationship": "introduces", "confidence": 0.99}]
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "he_2016_resnet",
+      "target_id": "simonyan_2014_vgg",
+      "edge_type": "improves",
+      "bottleneck": "Stacking plain 3x3 convolutions suffers from optimization degradation at extreme depth.",
+      "mechanism": "Identity residual shortcut connections reformulate layers as residual mappings.",
+      "tradeoff": "Scaling standard bottleneck width/depth still incurs high parameter and FLOP growth.",
+      "dimension": "trainability",
+      "confidence": 0.98,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "xie_2017_resnext",
+      "target_id": "he_2016_resnet",
+      "edge_type": "extends",
+      "bottleneck": "Increasing ResNet depth or width yields diminishing returns per FLOP.",
+      "mechanism": "Grouped split-transform-merge convolutions introduce cardinality as a more effective scaling axis.",
+      "tradeoff": "Standard grouped convolutions have fragmented memory access unless specialized as depthwise convs.",
+      "dimension": "accuracy_efficiency",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "liu_2022_convnext",
+      "target_id": "xie_2017_resnext",
+      "edge_type": "improves",
+      "bottleneck": "ResNeXt grouped 3x3 convolutions underperform hierarchical Vision Transformers on modern recipes.",
+      "mechanism": "Pushes grouped convolutions to depthwise 7x7 kernels with inverted bottlenecks and LayerNorm.",
+      "tradeoff": "Pure ConvNets suffer feature collapse under masked autoencoder pretraining.",
+      "dimension": "architecture_scaling",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "liu_2022_convnext",
+      "target_id": "he_2016_resnet",
+      "edge_type": "extends",
+      "bottleneck": "Vanilla ResNet lags behind Swin Transformer under modern training pipelines.",
+      "mechanism": "Directly modernizes ResNet macro/micro design choices toward ViT conventions.",
+      "tradeoff": "Skips intermediate grouped-convolution cardinality progression when viewed as a single hop.",
+      "dimension": "architecture_modernization",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "woo_2023_convnextv2",
+      "target_id": "liu_2022_convnext",
+      "edge_type": "improves",
+      "bottleneck": "ConvNeXt experiences inter-channel feature collapse when pretrained with masked autoencoders.",
+      "mechanism": "Adds Fully Convolutional MAE (FCMAE) and Global Response Normalization (GRN).",
+      "tradeoff": "Requires sparse convolution kernels during self-supervised pretraining.",
+      "dimension": "representation_quality",
+      "confidence": 0.98,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "shazeer_2019_mqa",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "improves",
+      "bottleneck": "Multi-head KV cache bandwidth bottlenecks incremental autoregressive decoding.",
+      "mechanism": "Shares a single key and value head across all query heads.",
+      "tradeoff": "Single shared K/V head can degrade modeling quality and requires training from scratch.",
+      "dimension": "memory_bandwidth",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "ainslie_2023_gqa",
+      "target_id": "shazeer_2019_mqa",
+      "edge_type": "improves",
+      "bottleneck": "MQA degrades quality compared to full MHA and cannot cheaply reuse MHA checkpoints.",
+      "mechanism": "Groups query heads to share intermediate K/V heads with mean-pooled uptraining.",
+      "tradeoff": "Still stores uncompressed per-group K/V vectors scaling linearly with sequence length.",
+      "dimension": "quality_speed_tradeoff",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "deepseek_2024_mla",
+      "target_id": "ainslie_2023_gqa",
+      "edge_type": "improves",
+      "bottleneck": "GQA forces a hard trade-off between KV-cache compression and per-head representational capacity.",
+      "mechanism": "Joint low-rank K/V latent compression with decoupled RoPE cuts KV cache while matching MHA quality.",
+      "tradeoff": "Adds projection matrix absorption complexity in inference kernels.",
+      "dimension": "kv_cache_compression",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "deepseek_2024_mla",
+      "target_id": "vaswani_2017_transformer",
+      "edge_type": "replaces",
+      "bottleneck": "Standard MHA KV cache scales prohibitively with long contexts and large batch sizes.",
+      "mechanism": "Replaces full K/V cache with compressed latent KV cache and decoupled RoPE.",
+      "tradeoff": "Requires dedicated attention kernel fusion for peak throughput.",
+      "dimension": "kv_cache_compression",
+      "confidence": 0.95,
+      "provenance": "curated"
+    }
+  ],
+  "chains": [
+    {
+      "name": "ConvNet Backbone Evolution (VGG -> ConvNeXt V2)",
+      "direction": "evolution",
+      "nodes": [
+        "simonyan_2014_vgg",
+        "he_2016_resnet",
+        "xie_2017_resnext",
+        "liu_2022_convnext",
+        "woo_2023_convnextv2"
+      ]
+    },
+    {
+      "name": "KV-Cache Attention Evolution (Transformer -> MLA)",
+      "direction": "evolution",
+      "nodes": [
+        "vaswani_2017_transformer",
+        "shazeer_2019_mqa",
+        "ainslie_2023_gqa",
+        "deepseek_2024_mla"
+      ]
+    }
+  ]
+}

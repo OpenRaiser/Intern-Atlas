@@ -36,6 +36,30 @@ INDEX_HTML = r"""<!doctype html>
       --shadow-pop: 0 12px 32px rgba(25, 33, 42, 0.12), 0 2px 6px rgba(25, 33, 42, 0.06);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
     }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #0f172a;
+      --stage-bg: #0b1120;
+      --surface: #1e293b;
+      --surface-hover: #273449;
+      --ink: #f1f5f9;
+      --ink-secondary: #cbd5e1;
+      --ink-muted: #94a3b8;
+      --hairline: #334155;
+      --control-border: #475569;
+      --graph-edge: #64748b;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-subtle: rgba(59, 130, 246, 0.16);
+      --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="dark"] .node-card { fill: #1e293b; stroke: #475569; }
+    [data-theme="dark"] .node-title { fill: #f1f5f9; }
+    [data-theme="dark"] .node-sub, [data-theme="dark"] .node-deg { fill: #94a3b8; }
+    [data-theme="dark"] .evidence-block.bottleneck { background: rgba(217, 119, 6, 0.14); }
+    [data-theme="dark"] .evidence-block.mechanism { background: rgba(37, 99, 235, 0.16); }
+    [data-theme="dark"] .evidence-block.tradeoff { background: rgba(163, 59, 59, 0.16); }
+    [data-theme="dark"] .evidence-block.quote { background: #1e293b; }
 
     * { box-sizing: border-box; }
     html, body {
@@ -980,6 +1004,154 @@ INDEX_HTML = r"""<!doctype html>
       background: #f5f9ff;
       border-left-color: #2563eb;
     }
+    .evidence-block.tradeoff {
+      background: #fff7f7;
+      border-left-color: #b45309;
+    }
+    .evidence-block.quote {
+      background: var(--surface);
+      border-left-color: #64748b;
+      font-style: italic;
+    }
+    .prov-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      margin-left: 6px;
+    }
+    .g-node.is-pinned .node-card { stroke: #d97706; stroke-width: 2.4; filter: drop-shadow(0 0 4px rgba(217, 119, 6, 0.72)); }
+    .g-node.is-gap .node-card { stroke: #ea580c; stroke-width: 2.2; stroke-dasharray: 4 2; }
+    .g-node.is-radar-red .node-card { stroke: #dc2626; stroke-width: 2.4; fill: #fef2f2; }
+    .g-node.is-radar-amber .node-card { stroke: #d97706; stroke-width: 2.2; fill: #fffbeb; }
+    .g-node.is-radar-blue .node-card { stroke: #2563eb; stroke-width: 2; fill: #eff6ff; }
+    .g-node.is-pinned.is-gap .node-card,
+    .g-node.is-pinned.is-radar-red .node-card,
+    .g-node.is-pinned.is-radar-amber .node-card,
+    .g-node.is-pinned.is-radar-blue .node-card { filter: drop-shadow(0 0 6px rgba(217, 119, 6, 0.95)); }
+    [data-theme="dark"] .g-node.is-radar-red .node-card { fill: rgba(220, 38, 38, 0.22); }
+    [data-theme="dark"] .g-node.is-radar-amber .node-card { fill: rgba(217, 119, 6, 0.22); }
+    [data-theme="dark"] .g-node.is-radar-blue .node-card { fill: rgba(37, 99, 235, 0.22); }
+    .g-edge.is-hidden-edge { display: none; }
+    .gap-arc {
+      fill: none;
+      stroke: #ea580c;
+      stroke-width: 2.2;
+      stroke-dasharray: 6 4;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .lens-card {
+      padding: 10px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--surface);
+      margin-bottom: 10px;
+    }
+    .lens-card h5 { margin: 0 0 4px; font-size: 13px; color: var(--ink); }
+    .lens-card p { margin: 4px 0; font-size: 12.5px; color: var(--ink-secondary); line-height: 1.5; }
+    .tier-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .tier-direct_collision { background: #fee2e2; color: #b91c1c; }
+    .tier-close_competitor { background: #fef3c7; color: #b45309; }
+    .tier-component_precedent { background: #dbeafe; color: #1d4ed8; }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--hairline);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th { background: var(--surface); font-weight: 600; }
+    .lens-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--surface);
+    }
+    .lens-pills {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .lens-pills button {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    .pop-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin: 2px 0 6px;
+      letter-spacing: 0.01em;
+    }
+    .pop-menu-list {
+      display: grid;
+      gap: 6px;
+    }
+    .pop-menu-item {
+      width: 100%;
+      height: auto;
+      min-height: 34px;
+      padding: 7px 10px;
+      justify-content: space-between;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .pop-menu-item span {
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+    .nav-text-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 8px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: var(--radius);
+    }
+    .nav-text-btn:hover:not(:disabled) {
+      color: var(--ink);
+      background: var(--surface);
+      border-color: transparent;
+    }
+    .note-box {
+      width: 100%;
+      min-height: 64px;
+      padding: 8px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--radius);
+      background: var(--canvas);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      resize: vertical;
+    }
     .evidence-block h5 {
       margin: 0 0 4px;
       font-size: 12px;
@@ -1079,10 +1251,43 @@ INDEX_HTML = r"""<!doctype html>
           <button type="button" data-quick-query="ConvNeXt ResNet VGG">Vision backbones <span>VGG → ResNet → ConvNeXt V2</span></button>
           <button type="button" data-quick-query="LoRA QLoRA adapter">Parameter-efficient tuning <span>Adapter → LoRA → QLoRA / DoRA</span></button>
           <button type="button" data-quick-query="RLHF DPO GRPO">Post-training alignment <span>RLHF → DPO / GRPO</span></button>
+          <div class="suggestions-label" style="margin-top:6px;border-top:1px solid var(--hairline);padding-top:6px">2025–2026 Frontier Atlases</div>
+          <button type="button" data-frontier-atlas="reasoning_rl">Reasoning RL &amp; Test-Time Scaling <span>GRPO → Dr. GRPO / DAPO / GSPO</span></button>
+          <button type="button" data-frontier-atlas="agentic_coding">Agentic Coding &amp; SWE Agents <span>ReAct → SWE-agent → OpenHands / R2E-Gym</span></button>
+          <button type="button" data-frontier-atlas="world_models">Video &amp; Interactive World Models <span>DiT → Wan2.1 → Matrix-Game 2.0 → DreamZero</span></button>
         </div>
       </div>
 
       <div class="topbar-right">
+        <div class="popover-anchor">
+          <button id="researchToggle" type="button">Research</button>
+          <div id="researchPopover" class="popover" role="dialog" aria-label="Research lenses and 2026 atlases">
+            <div class="pop-head">
+              <h3>Research tools</h3>
+              <span style="font-size:12px;color:var(--ink-muted)">Lenses &amp; 2026 atlases</span>
+            </div>
+            <div class="pop-section-label">Decision lenses (current graph)</div>
+            <div class="pop-menu-list">
+              <button id="toggleRadarBtn" type="button" class="pop-menu-item">Prior-Art &amp; Baseline Radar <span>Check idea overlap</span></button>
+              <button id="toggleGapsBtn" type="button" class="pop-menu-item">Frontier Gaps &amp; Grafting <span>Open trade-offs</span></button>
+              <button id="openCompareBtn" type="button" class="pop-menu-item">Method Compare Matrix <span>Diff pinned papers</span></button>
+            </div>
+            <div class="pop-divider"></div>
+            <div class="pop-section-label">Canvas declutter</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button id="toggleComparesBtn" type="button" class="sm" title="Hide baseline compares edges">Hide compares</button>
+              <button id="toggleBackboneBtn" type="button" class="sm" title="Highlight main lineage backbone">Backbone only</button>
+            </div>
+            <div class="pop-divider"></div>
+            <div class="pop-section-label">2025–2026 Frontier Atlases</div>
+            <div class="pop-menu-list">
+              <button type="button" class="pop-menu-item" data-frontier-atlas="reasoning_rl">Reasoning RL <span>GRPO → DAPO / GSPO</span></button>
+              <button type="button" class="pop-menu-item" data-frontier-atlas="agentic_coding">Agentic Coding <span>SWE-agent → OpenHands</span></button>
+              <button type="button" class="pop-menu-item" data-frontier-atlas="world_models">World Models <span>DiT → Matrix-Game / DreamZero</span></button>
+            </div>
+          </div>
+        </div>
+
         <div class="popover-anchor">
           <button id="filtersToggle" type="button">Filters</button>
           <div id="filtersPopover" class="popover" role="dialog" aria-label="Search filters">
@@ -1191,11 +1396,16 @@ INDEX_HTML = r"""<!doctype html>
               <button id="downloadPapersBtn" type="button" class="sm" disabled>Papers CSV</button>
               <button id="downloadEdgesBtn" type="button" class="sm" disabled>Relationships CSV</button>
               <button id="downloadContextBtn" type="button" class="sm" disabled>Context Markdown</button>
-              <button id="downloadBibtexBtn" type="button" class="sm" disabled style="grid-column:1 / -1">BibTeX (.bib)</button>
+              <button id="downloadBibtexBtn" type="button" class="sm" disabled>BibTeX (.bib)</button>
+              <button id="downloadLatexBtn" type="button" class="sm" disabled>LaTeX + RW (.tex)</button>
+              <button id="downloadMermaidBtn" type="button" class="sm" disabled>Mermaid (.mmd)</button>
+              <button id="downloadHtmlReportBtn" type="button" class="sm primary" disabled>Offline HTML Report</button>
             </div>
           </div>
         </div>
 
+        <button id="langToggle" type="button" class="nav-text-btn" title="Switch language">中文</button>
+        <button id="themeToggle" type="button" class="nav-text-btn" title="Toggle dark mode">Dark</button>
         <a class="nav-text-link" href="/readme?lang=zh">Docs</a>
         <a class="nav-text-link" href="/api/docs">API</a>
       </div>
@@ -1228,6 +1438,10 @@ INDEX_HTML = r"""<!doctype html>
             <option value="ancestry">Ancestry (newer → older)</option>
             <option value="both">Any connection</option>
           </select>
+          <select id="pathModeSelect" aria-label="Path search mode">
+            <option value="lineage">Lineage (milestones)</option>
+            <option value="bridge">Bridge (shortest)</option>
+          </select>
           <button id="runPathBtn" type="button" class="primary sm">Find path</button>
           <button id="clearPathBtn" type="button" class="ghost sm">Clear</button>
         </div>
@@ -1254,6 +1468,7 @@ INDEX_HTML = r"""<!doctype html>
             <g id="layerGuides"></g>
             <g id="graphViewport">
               <g id="layerEdges"></g>
+              <g id="layerGapArcs"></g>
               <g id="layerNodes"></g>
               <g id="layerEdgeLabels"></g>
             </g>
@@ -1300,6 +1515,9 @@ INDEX_HTML = r"""<!doctype html>
             <h2 id="detailTitle" class="detail-title"></h2>
             <div id="detailMeta" class="detail-meta"></div>
             <div id="detailActions" class="detail-actions">
+              <button id="mergeUpBtn" type="button" class="sm">+ Merge Up</button>
+              <button id="mergeDownBtn" type="button" class="sm">+ Merge Down</button>
+              <button id="pinPaperBtn" type="button" class="sm">Pin</button>
               <button id="openNeighborhoodBtn" type="button" class="sm">Neighborhood</button>
               <button id="openAncestryBtn" type="button" class="sm">Earlier work</button>
               <button id="openBranchBtn" type="button" class="sm">Later work</button>
@@ -1374,6 +1592,16 @@ INDEX_HTML = r"""<!doctype html>
       edgeEls: new Map(),
       edgeLabelEls: new Map(),
       hoveredId: null,
+      // Interactive Research Canvas state
+      pinnedIds: new Set(),
+      hideCompares: false,
+      backboneOnly: false,
+      gapsMode: false,
+      gapsData: null,
+      activeGapArc: null,
+      radarData: null,
+      radarIdeaText: '',
+      edgeNotes: (() => { try { return JSON.parse(localStorage.getItem('intern_atlas_edge_notes') || '{}'); } catch { return {}; } })(),
     };
 
     const edgeKeyOf = (e) => `${e.source_paper_id}->${e.target_paper_id}`;
@@ -1454,6 +1682,7 @@ INDEX_HTML = r"""<!doctype html>
     }
 
     function closePopovers() {
+      $('researchPopover')?.classList.remove('is-open');
       $('filtersPopover').classList.remove('is-open');
       $('exportPopover').classList.remove('is-open');
       $('suggestions').classList.remove('is-open');
@@ -1643,10 +1872,20 @@ INDEX_HTML = r"""<!doctype html>
         papersOut[pid] = p;
       }
 
+      const safeConfHydrate = (rawVal) => {
+        if (rawVal === null || rawVal === undefined || rawVal === '') return 0.75;
+        const n = Number(rawVal);
+        return Number.isNaN(n) ? 0.75 : Math.max(0, Math.min(1, n));
+      };
+      const prioMapHydrate = { improves: 3, extends: 3, replaces: 3, adapts: 3, combines: 2, uses_component: 2, compares: 0 };
+      const rawEdges = [...(raw.edges || raw.evolution_edges || raw.method_edges || [])].filter(Boolean);
+      rawEdges.sort((a, b) =>
+        ((prioMapHydrate[String(b.edge_type || '').toLowerCase()] ?? 1) - (prioMapHydrate[String(a.edge_type || '').toLowerCase()] ?? 1))
+        || (safeConfHydrate(b.confidence) - safeConfHydrate(a.confidence))
+      );
       const seenEdges = new Set();
       const edgesOut = [];
-      for (const e of (raw.edges || raw.evolution_edges || raw.method_edges || [])) {
-        if (!e) continue;
+      for (const e of rawEdges) {
         const src = idRemap.get(String(e.source_paper_id || e.source_id || '').trim()) || String(e.source_paper_id || e.source_id || '').trim();
         const tgt = idRemap.get(String(e.target_paper_id || e.target_id || '').trim()) || String(e.target_paper_id || e.target_id || '').trim();
         const et = String(e.edge_type || '').trim();
@@ -1655,12 +1894,15 @@ INDEX_HTML = r"""<!doctype html>
         const ek = `${src}->${tgt}`;
         if (seenEdges.has(ek)) continue;
         seenEdges.add(ek);
+        const rawConf = e.confidence;
+        const conf = (rawConf === null || rawConf === undefined || rawConf === '') ? 0.75 : Math.max(0, Math.min(1, Number(rawConf)));
         edgesOut.push({
           ...e,
           source_paper_id: src,
           target_paper_id: tgt,
           dimension: e.dimension || (Array.isArray(e.dimensions) && e.dimensions[0] ? String(e.dimensions[0]) : ''),
-          confidence: Number(e.confidence || 0.75) || 0.75,
+          confidence: Number.isNaN(conf) ? 0.75 : conf,
+          provenance: e.provenance || 'hosted',
         });
       }
       const centerId = idRemap.get(String(raw.center_id || '')) || raw.center_id || null;
@@ -1807,22 +2049,38 @@ INDEX_HTML = r"""<!doctype html>
       const shards = planHostedQueryShardsJs(focus);
 
       let sg;
+      let partialWarnings = [];
+      let actualDepth = null;
       if (shards.length <= 1) {
         sg = await resolveSingleShardDirect(shards[0] || focus, oversample, depth);
+        actualDepth = sg._actual_depth ?? null;
       } else {
         const perShard = Math.max(8, Math.min(32, Math.ceil(oversample / shards.length) + 4));
-        const parts = await Promise.all(shards.map((s) => resolveSingleShardDirect(s, perShard, 1).catch(() => ({ papers: {}, methods: {}, edges: [] }))));
+        const settled = await Promise.all(
+          shards.map((s) => resolveSingleShardDirect(s, perShard, 1).then((v) => ({ ok: true, v })).catch((err) => ({ ok: false, s, err })))
+        );
+        const okParts = settled.filter((r) => r.ok).map((r) => r.v);
+        const badParts = settled.filter((r) => !r.ok);
+        if (!okParts.length && badParts.length) {
+          throw badParts[0].err;
+        }
+        partialWarnings = badParts.map((b) => `Shard "${b.s}" failed: ${b.err?.message || b.err}`);
         const mergedPapers = {};
+        const allShardEdges = [];
+        for (const pt of okParts) {
+          Object.assign(mergedPapers, pt.papers || {});
+          allShardEdges.push(...(pt.edges || []));
+        }
+        const prioShard = { improves: 3, extends: 3, replaces: 3, adapts: 3, combines: 2, uses_component: 2, compares: 0 };
+        allShardEdges.sort((a, b) => ((prioShard[b.edge_type] ?? 1) - (prioShard[a.edge_type] ?? 1)) || ((b.confidence ?? 0) - (a.confidence ?? 0)));
         const mergedEdges = [];
         const seen = new Set();
-        for (const pt of parts) {
-          Object.assign(mergedPapers, pt.papers || {});
-          for (const e of (pt.edges || [])) {
-            const k = `${e.source_paper_id}->${e.target_paper_id}`;
-            if (!seen.has(k)) { seen.add(k); mergedEdges.push(e); }
-          }
+        for (const e of allShardEdges) {
+          const k = `${e.source_paper_id}->${e.target_paper_id}`;
+          if (!seen.has(k)) { seen.add(k); mergedEdges.push(e); }
         }
         sg = { papers: mergedPapers, edges: mergedEdges, center_id: null };
+        actualDepth = 1;
       }
 
       // Filter & rank
@@ -1865,7 +2123,7 @@ INDEX_HTML = r"""<!doctype html>
         const isStub = pid.startsWith('stub:') || String(p.status || '').toLowerCase() === 'stub';
         const s = (pid === centerId ? 1000 : 0) + (centerNbrs.has(pid) ? 14 : 0) + hits * 5 + (deg[pid] || 0) * 2.5 - (isStub ? 7 : 0);
         return [s, pid];
-      }).sort((a, b) => b[0] - a[0]);
+      }).sort((a, b) => (b[0] - a[0]) || a[1].localeCompare(b[1]));
 
       let keptIds = new Set(scored.slice(0, maxPapers).map((x) => x[1]));
       const rawKept = candEdges.filter((e) => keptIds.has(e.source_paper_id) && keptIds.has(e.target_paper_id));
@@ -1902,17 +2160,55 @@ INDEX_HTML = r"""<!doctype html>
         evidence_role: p.evidence_role,
         methods: (p.methods || []).map((m) => m.canonical_name).filter(Boolean),
       }));
+      const bottlenecks = keptEdges.filter((e) => e.bottleneck).map((e) => ({
+        source_paper_id: e.source_paper_id,
+        target_paper_id: e.target_paper_id,
+        bottleneck: e.bottleneck,
+      }));
+      const mechanisms = keptEdges.filter((e) => e.mechanism).map((e) => ({
+        source_paper_id: e.source_paper_id,
+        target_paper_id: e.target_paper_id,
+        mechanism: e.mechanism,
+      }));
+      const pById = Object.fromEntries(papersList.map((p) => [p.paper_id, p]));
+      const ctxLines = [
+        'Use this Intern Atlas hosted evidence pack to ground research analysis.',
+        `Research query: ${payload.query}`,
+        '',
+        'Papers:',
+        ...timeline.slice(0, 30).map((p, idx) => `${idx + 1}. [${p.year || '—'}] ${p.title} (${p.paper_id})${p.methods.length ? ': ' + p.methods.slice(0, 4).join(', ') : ''}`),
+      ];
+      if (keptEdges.length) {
+        ctxLines.push('', 'Method-evolution edges:');
+        keptEdges.slice(0, 40).forEach((e, idx) => {
+          const older = pById[e.target_paper_id]?.title || e.target_paper_id;
+          const newer = pById[e.source_paper_id]?.title || e.source_paper_id;
+          ctxLines.push(`${idx + 1}. ${older} -> ${newer}: ${e.edge_type || 'extends'}; bottleneck=${e.bottleneck || ''}; mechanism=${e.mechanism || ''}`);
+        });
+      }
       return {
         query: payload.query,
         source: 'hosted',
+        status: partialWarnings.length ? 'partial' : 'ok',
+        ...(partialWarnings.length ? { warnings: partialWarnings } : {}),
         papers: papersList,
         method_edges: keptEdges,
+        bottlenecks,
+        mechanisms,
         timeline,
-        suggested_prompt_context: '',
-        counts: { papers: papersList.length, method_edges: keptEdges.length },
+        suggested_prompt_context: payload.include_prompt_context ? ctxLines.join('\n') : '',
+        counts: {
+          papers: papersList.length,
+          method_edges: keptEdges.length,
+          bottlenecks: bottlenecks.length,
+          mechanisms: mechanisms.length,
+        },
         parameters: {
           mode: payload.mode,
+          engine: 'fast',
           depth,
+          requested_depth: depth,
+          actual_depth: actualDepth,
           max_papers: maxPapers,
           max_edges: maxEdges,
           year_from: payload.year_from ?? null,
@@ -2076,6 +2372,10 @@ INDEX_HTML = r"""<!doctype html>
         state.view = 'evidence';
         state.neighborhood = null;
         clearPath(false);
+        if (data.status === 'partial' && Array.isArray(data.warnings) && data.warnings.length) {
+          showMessage(`Partial results: ${data.warnings[0]}`);
+        }
+        syncUrlState(true);
         renderAll(true);
       } catch (err) {
         if (seq === state.reqSeq) showMessage(err);
@@ -2129,11 +2429,12 @@ INDEX_HTML = r"""<!doctype html>
       }
     }
 
-    async function runPathTrace(fromId, toId, direction = 'evolution') {
+    async function runPathTrace(fromId, toId, direction = 'evolution', mode = null) {
       if (!fromId || !toId || fromId === toId) {
         showMessage('Choose two different papers to trace a path.');
         return;
       }
+      const pathMode = mode || ($('pathModeSelect')?.value) || 'bridge';
       showMessage('');
       setBusy(true);
       try {
@@ -2149,7 +2450,7 @@ INDEX_HTML = r"""<!doctype html>
               body: JSON.stringify({ from_id: fromId, to_id: toId, direction: dir, max_depth: 8, ...remoteConfig() }),
             });
           }
-          return api(`/api/v1/path?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&direction=${encodeURIComponent(dir)}&max_depth=8`);
+          return api(`/api/v1/path?from_id=${encodeURIComponent(fromId)}&to_id=${encodeURIComponent(toId)}&direction=${encodeURIComponent(dir)}&mode=${encodeURIComponent(pathMode)}&max_depth=8`);
         };
         let hops = await fetchPath(direction);
 
@@ -2905,7 +3206,9 @@ INDEX_HTML = r"""<!doctype html>
         const isSel = selEdge === key;
         const isPath = state.pathEdgeKeys.has(key);
         const isIncident = Boolean(selPaper && (e.source_paper_id === selPaper || e.target_paper_id === selPaper));
+        const isHidden = state.hideCompares && e.edge_type === 'compares' && !isSel && !isPath;
         const isDim = (hasPath && !isPath && !isSel) || (hasMethod && !isSel && !methodHitIds.has(e.source_paper_id) && !methodHitIds.has(e.target_paper_id));
+        item.g.classList.toggle('is-hidden-edge', isHidden);
         item.g.classList.toggle('is-selected', isSel);
         item.g.classList.toggle('is-path', isPath);
         item.g.classList.toggle('is-incident', isIncident && !isSel && !isPath);
@@ -2914,6 +3217,17 @@ INDEX_HTML = r"""<!doctype html>
 
         const lbl = state.edgeLabelEls.get(key);
         if (lbl) lbl.lg.style.display = (isSel || isPath) ? '' : 'none';
+      }
+
+      const gapPaperIds = new Set((state.gapsMode && state.gapsData?.gaps || []).map((g) => g.paper_id));
+      const radarTierById = {};
+      if (state.radarData) {
+        (state.radarData.must_cite_baselines || []).forEach((b) => { radarTierById[b.paper_id] = 'amber'; });
+        (state.radarData.matches || []).forEach((m) => {
+          if (m.tier === 'direct_collision') radarTierById[m.paper_id] = 'red';
+          else if (m.tier === 'close_competitor' && radarTierById[m.paper_id] !== 'red') radarTierById[m.paper_id] = 'amber';
+          else if (!radarTierById[m.paper_id]) radarTierById[m.paper_id] = 'blue';
+        });
       }
 
       for (const [pid, item] of state.nodeEls) {
@@ -2926,9 +3240,32 @@ INDEX_HTML = r"""<!doctype html>
         item.g.classList.toggle('is-path', isPath);
         item.g.classList.toggle('is-seed', isSeed);
         item.g.classList.toggle('is-method-hit', isMethodHit);
+        item.g.classList.toggle('is-pinned', state.pinnedIds.has(pid));
+        item.g.classList.toggle('is-gap', gapPaperIds.has(pid));
+        item.g.classList.toggle('is-radar-red', radarTierById[pid] === 'red');
+        item.g.classList.toggle('is-radar-amber', radarTierById[pid] === 'amber');
+        item.g.classList.toggle('is-radar-blue', radarTierById[pid] === 'blue');
         item.g.classList.toggle('is-dim', isDim);
       }
+      renderGapArcsOverlay();
       updatePositionsInPlace();
+    }
+
+    function renderGapArcsOverlay() {
+      const layer = $('layerGapArcs');
+      if (!layer) return;
+      layer.innerHTML = '';
+      if (!state.activeGapArc) return;
+      const a = state.worldPos[state.activeGapArc.donorId];
+      const b = state.worldPos[state.activeGapArc.recipientId];
+      if (!a || !b) return;
+      const mx = (a.x + b.x) / 2;
+      const my = Math.min(a.y, b.y) - 90;
+      const p = svgEl('path', {
+        class: 'gap-arc',
+        d: `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
+      });
+      layer.appendChild(p);
     }
 
     function applyHoverVisuals(kind, idOrKey) {
@@ -3232,6 +3569,174 @@ INDEX_HTML = r"""<!doctype html>
         return;
       }
 
+      const renderLensNav = (activeLens) => `
+        <div class="lens-header">
+          <button type="button" class="ghost sm" data-lens-back="1">← Browse</button>
+          <div class="lens-pills">
+            <button type="button" class="${activeLens === 'radar' ? 'is-active' : ''}" data-lens-switch="radar">Idea</button>
+            <button type="button" class="${activeLens === 'gaps' ? 'is-active' : ''}" data-lens-switch="gaps">Gaps</button>
+            <button type="button" class="${activeLens === 'compare' ? 'is-active' : ''}" data-lens-switch="compare">Compare</button>
+          </div>
+        </div>`;
+      const bindLensNav = () => {
+        box.querySelector('[data-lens-back]')?.addEventListener('click', () => activateTab('papers'));
+        box.querySelectorAll('[data-lens-switch]').forEach((el) => el.addEventListener('click', () => {
+          const target = el.dataset.lensSwitch;
+          activateTab(target);
+          if (target === 'gaps' && !state.gapsData) runFrontierGaps();
+        }));
+      };
+
+      if (state.activeTab === 'compare') {
+        const curPapersMap = allPapersMap();
+        const activePinned = [...state.pinnedIds].filter((pid) => curPapersMap[pid]);
+        const activePathIds = [...state.pathNodeIds].filter((pid) => curPapersMap[pid]);
+        const focusIds = activePinned.length >= 2
+          ? activePinned
+          : (activePathIds.length >= 2 ? activePathIds : papers.slice(0, 6).map((p) => p.paper_id));
+        const focusSet = new Set(focusIds);
+        const relEdges = edges.filter((e) => focusSet.has(e.source_paper_id));
+        const rowsHtml = focusIds.map((pid) => {
+          const p = state.papers[pid] || curPapersMap[pid];
+          if (!p) return '';
+          // Strictly use lineage edges for Builds On (never fall back to a 'compares' edge!)
+          const e = relEdges.find((x) => x.source_paper_id === pid && x.edge_type !== 'compares');
+          const pred = e ? (curPapersMap[e.target_paper_id]?.title || e.target_paper_id) : '—';
+          return `<tr>
+            <td><strong style="cursor:pointer;color:var(--accent)" data-sel-paper="${escapeHtml(pid)}">${escapeHtml(shortMethodTitle(p))}</strong><div style="color:var(--ink-muted);font-size:11px">${escapeHtml(p.year || '—')}</div></td>
+            <td>${escapeHtml(short(pred, 32))}</td>
+            <td>${escapeHtml(short(e?.bottleneck || '—', 90))}</td>
+            <td>${escapeHtml(short(e?.mechanism || '—', 90))}</td>
+            <td>${escapeHtml(short(e?.tradeoff || '—', 80))}${e?.tradeoff ? `<div style="margin-top:4px"><button type="button" class="sm" data-gap-chase="${escapeHtml(pid)}">Frontier ↗</button></div>` : ''}</td>
+          </tr>`;
+        }).join('');
+        box.innerHTML = `${renderLensNav('compare')}
+          <div style="padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:12.5px">Method Diff Matrix (${focusIds.length} papers${activePinned.length >= 2 ? ', pinned' : ''})</strong>
+              <button type="button" class="sm" id="copyCompareLatexBtn">Copy LaTeX</button>
+            </div>
+            <table class="compare-table">
+              <thead><tr><th>Method</th><th>Builds On</th><th>Prior Bottleneck</th><th>Core Mechanism</th><th>New Trade-off</th></tr></thead>
+              <tbody>${rowsHtml || '<tr><td colspan="5">Pin 2+ papers or run a search to compare.</td></tr>'}</tbody>
+            </table>
+          </div>`;
+        bindLensNav();
+        box.querySelectorAll('[data-sel-paper]').forEach((el) => el.addEventListener('click', () => selectPaper(el.dataset.selPaper)));
+        box.querySelectorAll('[data-gap-chase]').forEach((el) => el.addEventListener('click', () => {
+          state.gapFocusPaperId = el.dataset.gapChase;
+          activateTab('gaps');
+          runFrontierGaps();
+        }));
+        const copyBtn = $('copyCompareLatexBtn');
+        if (copyBtn) copyBtn.addEventListener('click', () => copyPaperPackField('latex_table', copyBtn));
+        return;
+      }
+
+      if (state.activeTab === 'gaps') {
+        const gData = state.gapsData;
+        if (!gData) {
+          box.innerHTML = `${renderLensNav('gaps')}<div style="padding:14px"><p style="margin:0 0 10px;color:var(--ink-secondary);font-size:13px">Scan the current canvas for unresolved frontier trade-offs and cross-branch mechanism transfers.</p><button type="button" class="primary sm" id="runGapsPanelBtn">Detect Frontier Gaps</button></div>`;
+          bindLensNav();
+          const btn = $('runGapsPanelBtn');
+          if (btn) btn.addEventListener('click', runFrontierGaps);
+          return;
+        }
+        const rawGList = gData.gaps || [];
+        const focusPid = state.gapFocusPaperId;
+        const gList = focusPid ? [...rawGList].sort((a, b) => (b.paper_id === focusPid ? 1 : 0) - (a.paper_id === focusPid ? 1 : 0)) : rawGList;
+        box.innerHTML = `${renderLensNav('gaps')}<div style="padding:10px 12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong style="font-size:12.5px">Open Technical Debt (${gList.length})${focusPid ? ' · focused' : ''}</strong>
+            <div style="display:flex;gap:4px">
+              ${focusPid ? '<button type="button" class="sm ghost" id="clearGapFocusBtn">Show All</button>' : ''}
+              <button type="button" class="sm" id="refreshGapsBtn">Refresh</button>
+            </div>
+          </div>
+          ${gList.length ? gList.map((g, gi) => `
+            <div class="lens-card" style="${focusPid && g.paper_id === focusPid ? 'border-color:#ea580c;border-width:1.5px;' : ''}">
+              <h5 style="cursor:pointer;color:var(--accent)" data-sel-paper="${escapeHtml(g.paper_id)}">${escapeHtml(short(g.paper_title, 56))} (${escapeHtml(g.year || '—')})</h5>
+              <p><strong>Open Bottleneck [${escapeHtml(g.dimension)}]:</strong> ${escapeHtml(g.open_bottleneck)}</p>
+              ${(g.transfer_candidates || []).slice(0, 2).map((t, ti) => `
+                <div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--hairline)">
+                  <p><strong>Donor (${t.cross_branch ? 'Cross-Branch' : 'Same-Branch'} · ${t.score}):</strong> ${escapeHtml(short(t.donor_title, 48))}</p>
+                  <p>${escapeHtml(short(t.donor_mechanism, 110))}</p>
+                  <div style="display:flex;gap:6px;margin-top:4px">
+                    <button type="button" class="sm" data-arc-donor="${escapeHtml(t.donor_paper_id)}" data-arc-recip="${escapeHtml(g.paper_id)}">Show Arc</button>
+                    <button type="button" class="sm primary" data-graft-idea="${escapeHtml(`Apply ${short(t.donor_title, 40)} mechanism to address ${g.open_bottleneck} in ${short(g.paper_title, 40)}`)}">Test in Radar →</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('') : '<div class="empty-msg">No unresolved frontier bottlenecks detected in this subgraph.</div>'}
+        </div>`;
+        bindLensNav();
+        const clrGapBtn = $('clearGapFocusBtn');
+        if (clrGapBtn) clrGapBtn.addEventListener('click', () => { state.gapFocusPaperId = null; renderReader(); });
+        const refBtn = $('refreshGapsBtn');
+        if (refBtn) refBtn.addEventListener('click', runFrontierGaps);
+        box.querySelectorAll('[data-sel-paper]').forEach((el) => el.addEventListener('click', () => selectPaper(el.dataset.selPaper)));
+        box.querySelectorAll('[data-arc-donor]').forEach((el) => el.addEventListener('click', () => {
+          state.activeGapArc = { donorId: el.dataset.arcDonor, recipientId: el.dataset.arcRecip };
+          updateVisualStates();
+        }));
+        box.querySelectorAll('[data-graft-idea]').forEach((el) => el.addEventListener('click', () => {
+          state.radarIdeaText = el.dataset.graftIdea;
+          activateTab('radar');
+          runIdeaRadar(state.radarIdeaText);
+        }));
+        return;
+      }
+
+      if (state.activeTab === 'radar') {
+        const r = state.radarData;
+        const slotsHtml = r?.parsed_slots ? Object.entries(r.parsed_slots).filter(([, v]) => v?.length).map(([k, v]) =>
+          `<span class="tag">${escapeHtml(k)}: ${escapeHtml(v.join(', '))}</span>`
+        ).join('') : '';
+        box.innerHTML = `${renderLensNav('radar')}<div style="padding:10px 12px">
+          <strong style="font-size:12.5px">Prior-Art &amp; Reviewer-2 Baseline Radar</strong>
+          <textarea id="radarIdeaInput" class="note-box" style="margin:6px 0" placeholder="Paste your research idea or draft abstract (e.g. 'Use low-rank KV compression for streaming video world models under fixed HBM budget')…">${escapeHtml(state.radarIdeaText || '')}</textarea>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <button type="button" class="primary sm" id="runRadarPanelBtn">Run Radar</button>
+            <button type="button" class="ghost sm" id="clearRadarPanelBtn">Clear</button>
+          </div>
+          ${r ? `
+            <div class="lens-card" style="border-left:3px solid var(--accent)">
+              <h5>Decision Verdict</h5>
+              <p>${escapeHtml(r.verdict || '')}</p>
+              ${slotsHtml ? `<div class="inline-tags">${slotsHtml}</div>` : ''}
+            </div>
+            ${(r.matches || []).length ? `<h4 style="margin:10px 0 6px;font-size:12px;color:var(--ink-muted)">Prior-Art Matches (${r.matches.length})</h4>` + r.matches.map((m) => `
+              <div class="lens-card">
+                <h5 style="cursor:pointer" data-sel-paper="${escapeHtml(m.paper_id)}"><span class="tier-pill tier-${escapeHtml(m.tier)}">${escapeHtml(m.tier.replace(/_/g, ' '))}</span>${escapeHtml(short(m.title, 48))} (${escapeHtml(m.year || '—')})</h5>
+                <p>Coverage: <strong>${Number(m.coverage_score || 0).toFixed(2)}</strong> · ${escapeHtml(short(m.evidence_snippet, 120))}</p>
+              </div>
+            `).join('') : ''}
+            ${(r.must_cite_baselines || []).length ? `<h4 style="margin:10px 0 6px;font-size:12px;color:var(--ink-muted)">Reviewer-2 Must-Cite Baselines (${r.must_cite_baselines.length})</h4>` + r.must_cite_baselines.map((b) => `
+              <div class="lens-card">
+                <h5 style="cursor:pointer;color:var(--accent)" data-sel-paper="${escapeHtml(b.paper_id)}">${escapeHtml(short(b.title, 54))} (${escapeHtml(b.year || '—')})</h5>
+                <p>${escapeHtml((b.reasons || []).join(' · '))}</p>
+              </div>
+            `).join('') : ''}
+          ` : ''}
+        </div>`;
+        bindLensNav();
+        const runBtn = $('runRadarPanelBtn');
+        if (runBtn) runBtn.addEventListener('click', () => {
+          state.radarIdeaText = $('radarIdeaInput').value.trim();
+          if (state.radarIdeaText) runIdeaRadar(state.radarIdeaText);
+        });
+        const clrBtn = $('clearRadarPanelBtn');
+        if (clrBtn) clrBtn.addEventListener('click', () => {
+          state.radarData = null;
+          state.radarIdeaText = '';
+          updateVisualStates();
+          renderReader();
+        });
+        box.querySelectorAll('[data-sel-paper]').forEach((el) => el.addEventListener('click', () => selectPaper(el.dataset.selPaper)));
+        return;
+      }
+
       if (state.activeTab === 'methods') {
         const list = q ? methods.filter((m) => `${m.name} ${m.desc}`.toLowerCase().includes(q)) : methods;
         box.innerHTML = list.length ? list.map((m) => `
@@ -3308,8 +3813,16 @@ INDEX_HTML = r"""<!doctype html>
         const newer = pMap[edge.source_paper_id] || { paper_id: edge.source_paper_id, title: edge.source_paper_id };
         const pct = Math.round(Number(edge.confidence || 0) * 100);
         const tone = relTone(edge.edge_type);
+        const provLabel = edge.provenance ? `<span class="prov-badge">${escapeHtml(edge.provenance.replace(/_/g, ' '))}</span>` : '';
+        const quoteBlocks = Array.isArray(edge.contexts) && edge.contexts.length
+          ? `<div class="detail-section"><h4>Grounded citation quotes</h4>${edge.contexts.slice(0, 3).map((c) => `
+              <div class="evidence-block quote">
+                <h5>${c.page ? `Page ${escapeHtml(c.page)}` : 'Citation context'}${c.match_type ? ` · ${escapeHtml(c.match_type)}` : ''}</h5>
+                <p>“${escapeHtml(c.quote || '')}”</p>
+              </div>`).join('')}</div>`
+          : '';
         $('detailTitle').textContent = `${shortMethodTitle(older)} → ${shortMethodTitle(newer)}`;
-        $('detailMeta').innerHTML = `<span class="rel-badge tone-${tone}">${escapeHtml(humanRel(edge.edge_type))}</span>${edge.dimension ? ' · ' + escapeHtml(humanDim(edge.dimension)) : ''} · <span class="conf-meter"><span class="conf-track"><span class="conf-fill" style="width:${pct}%"></span></span>${formatConfidence(edge.confidence)}</span>`;
+        $('detailMeta').innerHTML = `<span class="rel-badge tone-${tone}">${escapeHtml(humanRel(edge.edge_type))}</span>${edge.dimension ? ' · ' + escapeHtml(humanDim(edge.dimension)) : ''} · <span class="conf-meter"><span class="conf-track"><span class="conf-fill" style="width:${pct}%"></span></span>${formatConfidence(edge.confidence)}</span>${provLabel}`;
         $('detailContent').innerHTML = `
           <div class="detail-section">
             <div class="evidence-block bottleneck">
@@ -3320,6 +3833,15 @@ INDEX_HTML = r"""<!doctype html>
               <h5>New mechanism</h5>
               <p>${escapeHtml(edge.mechanism || 'Not recorded in this graph.')}</p>
             </div>
+            ${edge.tradeoff ? `<div class="evidence-block tradeoff">
+              <h5>New trade-off / limitation</h5>
+              <p>${escapeHtml(edge.tradeoff)}</p>
+            </div>` : ''}
+          </div>
+          ${quoteBlocks}
+          <div class="detail-section">
+            <h4>Personal reading note (saved locally)</h4>
+            <textarea id="edgeNoteInput" class="note-box" placeholder="Record your own takeaway, reproduction note, or open question for this link…">${escapeHtml(state.edgeNotes[sel.key] || '')}</textarea>
           </div>
           <div class="detail-section">
             <h4>Connected papers</h4>
@@ -3335,6 +3857,13 @@ INDEX_HTML = r"""<!doctype html>
         $('detailContent').querySelectorAll('[data-jump-paper]').forEach((el) => {
           el.addEventListener('click', () => selectPaper(el.dataset.jumpPaper));
         });
+        const noteEl = $('edgeNoteInput');
+        if (noteEl) {
+          noteEl.addEventListener('input', () => {
+            state.edgeNotes[sel.key] = noteEl.value;
+            try { localStorage.setItem('intern_atlas_edge_notes', JSON.stringify(state.edgeNotes)); } catch {}
+          });
+        }
         return;
       }
 
@@ -3342,6 +3871,8 @@ INDEX_HTML = r"""<!doctype html>
         actionsBar.style.display = 'flex';
         const paper = pMap[sel.id];
         if (!paper) { state.selection = null; renderReader(); return; }
+        const pinBtnEl = $('pinPaperBtn');
+        if (pinBtnEl) pinBtnEl.textContent = state.pinnedIds.has(paper.paper_id) ? 'Unpin' : 'Pin';
         $('detailTitle').textContent = paper.title || paper.paper_id;
         const authors = (paper.authors || []).slice(0, 6).join(', ') + ((paper.authors || []).length > 6 ? ' et al.' : '');
         $('detailMeta').textContent = [paper.year, paper.venue, authors].filter(Boolean).join(' · ');
@@ -3422,6 +3953,9 @@ INDEX_HTML = r"""<!doctype html>
       $('downloadEdgesBtn').disabled = !hasEdges;
       $('downloadContextBtn').disabled = !hasCtx;
       $('downloadBibtexBtn').disabled = !hasPapers;
+      if ($('downloadLatexBtn')) $('downloadLatexBtn').disabled = !hasPapers;
+      if ($('downloadMermaidBtn')) $('downloadMermaidBtn').disabled = !hasPapers;
+      if ($('downloadHtmlReportBtn')) $('downloadHtmlReportBtn').disabled = !hasPapers;
       $('copyBtn').disabled = !hasCtx || state.busy;
     }
 
@@ -3555,6 +4089,12 @@ INDEX_HTML = r"""<!doctype html>
       if (evt.key === 'Escape') $('suggestions').classList.remove('is-open');
     });
 
+    $('researchToggle')?.addEventListener('click', (evt) => {
+      evt.stopPropagation();
+      const wasOpen = $('researchPopover').classList.contains('is-open');
+      closePopovers();
+      if (!wasOpen) $('researchPopover').classList.add('is-open');
+    });
     $('filtersToggle').addEventListener('click', (evt) => {
       evt.stopPropagation();
       const wasOpen = $('filtersPopover').classList.contains('is-open');
@@ -3596,8 +4136,422 @@ INDEX_HTML = r"""<!doctype html>
       const open = $('pathBar').classList.toggle('is-open');
       $('togglePathBarBtn').classList.toggle('is-active', open);
     });
+    function syncUrlState(push = false) {
+      if (typeof window === 'undefined' || !window.history || !window.location) return;
+      try {
+        const sp = new URLSearchParams();
+        const q = $('query').value.trim();
+        if (q) sp.set('q', q);
+        if (state.mode && state.mode !== 'balanced') sp.set('mode', state.mode);
+        if (!HOSTED_ONLY_MODE && state.source === 'hosted') sp.set('source', 'hosted');
+        if (state.activeTab && state.activeTab !== 'papers') sp.set('tab', state.activeTab);
+        const nextUrl = `${window.location.pathname}${sp.toString() ? '?' + sp.toString() : ''}`;
+        if (push) window.history.replaceState(null, '', nextUrl);
+        else window.history.replaceState(null, '', nextUrl);
+      } catch {}
+    }
+
+    const UI_I18N = {
+      en: {
+        search: 'Search', research: 'Research', filters: 'Filters', export: 'Export', path: 'Path', fit: 'Fit', focus: 'Focus',
+        exitFocus: 'Exit focus', placeholder: 'Search papers, methods, or bottlenecks…',
+        tabs: { papers: 'Papers', edges: 'Links', methods: 'Methods', timeline: 'Timeline' },
+        langBtn: '中文', dark: 'Dark', light: 'Light',
+      },
+      zh: {
+        search: '检索', research: '研判', filters: '筛选', export: '导出', path: '路径', fit: '居中', focus: '专注',
+        exitFocus: '退出专注', placeholder: '搜索论文、方法名或前序瓶颈…',
+        tabs: { papers: '论文', edges: '演进关系', methods: '方法', timeline: '时间线' },
+        langBtn: 'EN', dark: '深色', light: '浅色',
+      },
+    };
+    let uiLang = 'en';
+    function applyUiLang(lang) {
+      uiLang = lang === 'zh' ? 'zh' : 'en';
+      const dict = UI_I18N[uiLang];
+      $('runBtn').textContent = dict.search;
+      if ($('researchToggle')) $('researchToggle').textContent = dict.research;
+      $('filtersToggle').textContent = dict.filters;
+      $('exportToggle').textContent = dict.export;
+      $('togglePathBarBtn').textContent = dict.path;
+      $('zoomFitBtn').textContent = dict.fit;
+      $('focusBtn').textContent = $('app').classList.contains('focus-graph') ? dict.exitFocus : dict.focus;
+      $('query').placeholder = dict.placeholder;
+      $('langToggle').textContent = dict.langBtn;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      $('themeToggle').textContent = isDark ? dict.light : dict.dark;
+      document.querySelectorAll('.reader-tabs button').forEach((b) => {
+        const key = b.dataset.tab;
+        const cntSpan = b.querySelector('span');
+        const cntHtml = cntSpan ? ` <span id="${cntSpan.id}">${cntSpan.textContent}</span>` : '';
+        if (dict.tabs[key]) b.innerHTML = `${dict.tabs[key]}${cntHtml}`;
+      });
+    }
+    function applyTheme(theme) {
+      const dark = theme === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      const dict = UI_I18N[uiLang];
+      $('themeToggle').textContent = dark ? dict.light : dict.dark;
+      try { localStorage.setItem('intern_atlas_theme', dark ? 'dark' : 'light'); } catch {}
+    }
+    function activateTab(tabName) {
+      state.activeTab = tabName;
+      state.selection = null;
+      document.querySelectorAll('.reader-tabs button').forEach((x) => x.classList.toggle('is-active', x.dataset.tab === tabName));
+      syncUrlState(false);
+      renderReader();
+    }
+
+    async function loadFrontierAtlas(atlasId) {
+      closePopovers();
+      showMessage('');
+      setBusy(true);
+      pushHistory();
+      try {
+        let data;
+        if (HOSTED_ONLY_MODE) {
+          const res = await fetch(`./examples/atlases/${encodeURIComponent(atlasId)}.json`);
+          if (!res.ok) throw new Error(`Atlas ${atlasId} unavailable (${res.status})`);
+          const raw = await res.json();
+          data = {
+            query: raw.title || atlasId,
+            source: 'atlas',
+            papers: (raw.papers || []).map((p, i) => ({
+              ...p,
+              evidence_role: i < 3 ? 'seed' : 'neighbor',
+              methods: (p.methods || []).map((m) => ({ canonical_name: typeof m === 'string' ? m : m.name, relationship: m.relationship || 'uses' })),
+            })),
+            method_edges: (raw.edges || []).map((e) => ({
+              source_paper_id: e.source_id,
+              target_paper_id: e.target_id,
+              edge_type: e.edge_type,
+              bottleneck: e.bottleneck || '',
+              mechanism: e.mechanism || '',
+              tradeoff: e.tradeoff || '',
+              dimension: e.dimension || '',
+              confidence: e.confidence ?? 0.9,
+              provenance: e.provenance || 'curated',
+            })),
+          };
+        } else {
+          data = await api(`/api/v1/atlases/${encodeURIComponent(atlasId)}`);
+        }
+        $('query').value = data.title || data.query || atlasId;
+        state.evidence = data;
+        state.papers = Object.fromEntries((data.papers || []).map((p) => [p.paper_id, p]));
+        state.edges = data.method_edges || [];
+        state.overlayPapers = {};
+        state.overlayEdges = [];
+        state.selection = null;
+        state.gapsData = null;
+        state.radarData = null;
+        state.activeGapArc = null;
+        state.resultSource = 'atlas';
+        state.view = 'evidence';
+        clearPath(false);
+        renderAll(true);
+      } catch (err) {
+        showMessage(err);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function mergeExpandPaper(paperId, kind = 'neighborhood') {
+      if (!paperId) return;
+      if (state.resultSource === 'atlas') {
+        showMessage('Curated 2026 Frontier Atlas is a self-contained snapshot. Use `intern-atlas grow` or search Hosted/Local DB to expand live neighbors.');
+        return;
+      }
+      showMessage('');
+      pushHistory();
+      setBusy(true);
+      try {
+        const useHosted = state.resultSource === 'hosted';
+        const sg = useHosted
+          ? await cachedPostApi(`/api/v1/remote/papers/${kind === 'ancestry' ? 'ancestry' : (kind === 'branch' ? 'branch' : 'neighborhood')}`, { paper_id: paperId, depth: 1, limit: 24, ...remoteConfig() }, true)
+          : await api(`/api/v1/papers/${encodeURIComponent(paperId)}/${kind === 'ancestry' ? 'ancestry' : (kind === 'branch' ? 'branch' : 'neighborhood')}?depth=1&limit=24`);
+        const newPapers = sg.papers || {};
+        const newEdges = sg.edges || [];
+        const anchorPos = state.worldPos[paperId] || { x: 0, y: 0, col: 0 };
+        const existingEdgeKeys = new Set(state.edges.map(edgeKeyOf));
+        let addedP = 0;
+        let addedE = 0;
+
+        // Place ONLY newly added nodes into their year column without moving existing nodes or camera!
+        const colXByYear = new Map(state.yearCols.map((c) => [String(c.yr), c.x]));
+        const maxColX = state.yearCols.length ? Math.max(...state.yearCols.map((c) => c.x)) : 0;
+        const minColX = state.yearCols.length ? Math.min(...state.yearCols.map((c) => c.x)) : 0;
+        for (const [pid, p] of Object.entries(newPapers)) {
+          if (!state.papers[pid]) {
+            state.papers[pid] = p;
+            addedP += 1;
+            const yrKey = String(Number(p.year) || '—');
+            let tx = colXByYear.get(yrKey);
+            if (tx === undefined) {
+              const anchorYr = Number(state.papers[paperId]?.year) || 2020;
+              tx = (Number(p.year) || anchorYr) >= anchorYr ? maxColX + 180 : minColX - 180;
+              colXByYear.set(yrKey, tx);
+              state.yearCols.push({ yr: Number(p.year) || '—', x: tx });
+              state.yearCols.sort((a, b) => (Number(a.yr) || 9999) - (Number(b.yr) || 9999));
+            }
+            const occupiedYs = Object.values(state.worldPos).filter((w) => Math.abs(w.x - tx) < 40).map((w) => w.y);
+            let ty = anchorPos.y;
+            let step = 1;
+            while (occupiedYs.some((oy) => Math.abs(oy - ty) < 82)) {
+              ty = anchorPos.y + (step % 2 === 1 ? 1 : -1) * Math.ceil(step / 2) * 86;
+              step += 1;
+            }
+            const sz = cardSizeFor(p);
+            state.worldPos[pid] = { x: tx, y: ty, col: 0, w: sz.w, h: sz.h, lines: sz.lines, deg: 1 };
+          }
+        }
+        for (const e of newEdges) {
+          const k = edgeKeyOf(e);
+          if (!existingEdgeKeys.has(k) && state.papers[e.source_paper_id] && state.papers[e.target_paper_id]) {
+            state.edges.push(e);
+            existingEdgeKeys.add(k);
+            addedE += 1;
+          }
+        }
+        rebuildGraph(false);
+        renderSummaryAndFilters();
+        renderReader();
+        showMessage(addedP || addedE ? `Merged +${addedP} papers · +${addedE} links (existing layout preserved)` : 'No additional neighbors outside current canvas.');
+      } catch (err) {
+        showMessage(err);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function computeLocalGapsJs() {
+      const pMap = allPapersMap();
+      const elist = allEdgesList().filter((e) => e.edge_type !== 'compares');
+      const hasChild = new Set(elist.map((e) => e.target_paper_id));
+      const gaps = [];
+      for (const e of elist) {
+        const pid = e.source_paper_id;
+        const p = pMap[pid];
+        if (!p) continue;
+        const debt = (e.tradeoff || '').trim() || (!hasChild.has(pid) && e.bottleneck ? `Frontier leaf addressing ${e.dimension || 'method'}: ${e.bottleneck}` : '');
+        if (!debt) continue;
+        const debtWords = new Set(debt.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+        const donors = [];
+        for (const de of elist) {
+          if (de.source_paper_id === pid || de.target_paper_id === pid || !de.mechanism) continue;
+          const dWords = `${de.dimension || ''} ${de.bottleneck || ''} ${de.mechanism}`.toLowerCase().split(/[^a-z0-9]+/);
+          const overlap = dWords.filter((w) => debtWords.has(w)).length;
+          if (overlap >= 1 || (e.dimension && de.dimension === e.dimension)) {
+            donors.push({
+              donor_paper_id: de.source_paper_id,
+              donor_title: pMap[de.source_paper_id]?.title || de.source_paper_id,
+              cross_branch: true,
+              score: Math.min(95, 55 + overlap * 12),
+              donor_mechanism: de.mechanism,
+            });
+          }
+        }
+        gaps.push({
+          paper_id: pid,
+          paper_title: p.title || pid,
+          year: p.year,
+          dimension: e.dimension || 'frontier',
+          open_bottleneck: debt,
+          transfer_candidates: donors.slice(0, 3),
+        });
+      }
+      return { counts: { open_bottlenecks: gaps.length }, gaps: gaps.slice(0, 8) };
+    }
+
+    function computeLocalRadarJs(ideaText) {
+      const pMap = allPapersMap();
+      const elist = allEdgesList();
+      const qWords = [...new Set(String(ideaText || '').toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/).filter((w) => w.length >= 3))];
+      const matches = [];
+      for (const [pid, p] of Object.entries(pMap)) {
+        const inc = elist.filter((e) => e.source_paper_id === pid).map((e) => `${e.bottleneck} ${e.mechanism} ${e.tradeoff}`).join(' ');
+        const hay = `${p.title || ''} ${p.abstract || ''} ${(p.methods || []).map((m) => m.canonical_name).join(' ')} ${inc}`.toLowerCase();
+        const hits = qWords.filter((w) => hay.includes(w));
+        const cov = qWords.length ? hits.length / qWords.length : 0;
+        if (cov < 0.15) continue;
+        matches.push({
+          paper_id: pid,
+          title: p.title || pid,
+          year: p.year,
+          tier: cov >= 0.6 ? 'direct_collision' : (cov >= 0.35 ? 'close_competitor' : 'component_precedent'),
+          coverage_score: Number(cov.toFixed(3)),
+          evidence_snippet: short(inc || p.abstract || '', 160),
+        });
+      }
+      matches.sort((a, b) => b.coverage_score - a.coverage_score);
+      const baselines = matches.slice(0, 4).map((m) => ({ paper_id: m.paper_id, title: m.title, year: m.year, reasons: [`Matched ${m.tier.replace(/_/g, ' ')}`] }));
+      return {
+        idea: ideaText,
+        verdict: matches.length ? `Closest work in current canvas: ${matches[0].title} (overlap=${matches[0].coverage_score}).` : 'No matching work in current canvas.',
+        matches: matches.slice(0, 8),
+        must_cite_baselines: baselines,
+      };
+    }
+
+    async function runFrontierGaps() {
+      state.gapsMode = true;
+      $('toggleGapsBtn')?.classList.add('is-active');
+      try {
+        if (HOSTED_ONLY_MODE) {
+          state.gapsData = computeLocalGapsJs();
+        } else {
+          state.gapsData = await api('/api/v1/research/gaps', {
+            method: 'POST',
+            body: JSON.stringify({ papers: Object.values(allPapersMap()), edges: allEdgesList(), max_gaps: 8 }),
+          });
+        }
+      } catch {
+        state.gapsData = computeLocalGapsJs();
+      }
+      updateVisualStates();
+      renderReader();
+    }
+
+    async function runIdeaRadar(ideaText) {
+      try {
+        if (HOSTED_ONLY_MODE) {
+          state.radarData = computeLocalRadarJs(ideaText);
+        } else {
+          state.radarData = await api('/api/v1/research/radar', {
+            method: 'POST',
+            body: JSON.stringify({ idea: ideaText, papers: Object.values(allPapersMap()), edges: allEdgesList(), top_k: 8 }),
+          });
+        }
+      } catch {
+        state.radarData = computeLocalRadarJs(ideaText);
+      }
+      updateVisualStates();
+      renderReader();
+    }
+
+    async function fetchOrBuildPaperPack() {
+      const q = state.evidence?.query || $('query').value.trim() || 'Intern Atlas';
+      if (!HOSTED_ONLY_MODE) {
+        try {
+          return await api('/api/v1/research/pack', {
+            method: 'POST',
+            body: JSON.stringify({ topic: q, papers: Object.values(allPapersMap()), edges: allEdgesList() }),
+          });
+        } catch {}
+      }
+      const pMap = allPapersMap();
+      const elist = allEdgesList();
+      const texRows = elist.map((e) => {
+        const nm = (pMap[e.source_paper_id]?.title || e.source_paper_id).split(':')[0];
+        return `${nm} & ${pMap[e.source_paper_id]?.year || '--'} & ${e.bottleneck || '--'} & ${e.mechanism || '--'} & ${e.tradeoff || '--'} \\\\`;
+      }).join('\n');
+      const mmd = ['flowchart LR', ...Object.values(pMap).map((p, i) => `  P${i}["${shortMethodTitle(p)} (${p.year || ''})"]`)].join('\n');
+      return {
+        latex_table: `\\begin{tabular}{lllll}\n\\toprule\nMethod & Year & Bottleneck & Mechanism & Trade-off \\\\\n\\midrule\n${texRows}\n\\bottomrule\n\\end{tabular}`,
+        related_work_tex: `% Related Work for ${q}\n` + currentPromptContext(),
+        mermaid: mmd,
+      };
+    }
+
+    async function copyPaperPackField(field, btnEl) {
+      const pack = await fetchOrBuildPaperPack();
+      const text = pack[field] || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Copied!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1400);
+      } catch {
+        downloadFile(`intern-atlas-${field}.tex`, text, 'text/plain');
+      }
+    }
+
+    async function downloadLatexPack() {
+      const pack = await fetchOrBuildPaperPack();
+      const content = `${pack.latex_table || ''}\n\n${pack.related_work_tex || ''}\n`;
+      downloadFile('intern-atlas-related-work.tex', content, 'application/x-tex');
+    }
+
+    async function downloadMermaidPack() {
+      const pack = await fetchOrBuildPaperPack();
+      downloadFile('intern-atlas-lineage.mmd', (pack.mermaid || '') + '\n', 'text/plain');
+    }
+
+    function downloadOfflineHtmlReport() {
+      const title = state.evidence?.query || $('query').value.trim() || 'Intern Atlas Research Report';
+      const svgMarkup = $('graphSvg').outerHTML;
+      const rows = allEdgesList().map((e) => {
+        const oldT = allPapersMap()[e.target_paper_id]?.title || e.target_paper_id;
+        const newT = allPapersMap()[e.source_paper_id]?.title || e.source_paper_id;
+        const note = state.edgeNotes[edgeKeyOf(e)] || '';
+        return `<tr><td><b>${escapeHtml(oldT)}</b> → <b>${escapeHtml(newT)}</b></td><td><code>${escapeHtml(e.edge_type)}</code></td><td>${escapeHtml(e.bottleneck)}</td><td>${escapeHtml(e.mechanism)}</td><td>${escapeHtml(e.tradeoff || '—')}</td><td>${escapeHtml(note || '—')}</td></tr>`;
+      }).join('');
+      const reportHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)} · Intern Atlas Report</title><style>body{font-family:Inter,system-ui,sans-serif;max-width:1160px;margin:24px auto;padding:0 20px;color:#0f172a;background:#fff}h1{font-size:24px}.svg-wrap{border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;height:480px;background:#f8fafc;margin:16px 0}.svg-wrap svg{width:100%;height:100%;display:block}.svg-wrap .node-card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.2}.svg-wrap .node-title{fill:#0f172a;font-size:11.5px;font-weight:600;font-family:Inter,system-ui,sans-serif}.svg-wrap .node-meta{fill:#64748b;font-size:10px;font-family:Inter,system-ui,sans-serif}.svg-wrap .edge-path{fill:none;stroke:#94a3b8;stroke-width:1.4;opacity:.75}.svg-wrap .year-header{fill:#64748b;font-size:11px;font-weight:600}.svg-wrap .year-rule{stroke:#e2e8f0;stroke-width:1;stroke-dasharray:3 4}.svg-wrap .gap-arc{fill:none;stroke:#ea580c;stroke-width:2.2;stroke-dasharray:6 4}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f1f5f9}</style></head><body><h1>${escapeHtml(title)}</h1><p>Exported offline interactive snapshot from Intern Atlas (${Object.keys(allPapersMap()).length} papers · ${allEdgesList().length} method-evolution links).</p><div class="svg-wrap">${svgMarkup}</div><h2>Method Evolution Matrix</h2><table><thead><tr><th>Transition</th><th>Relation</th><th>Prior Bottleneck</th><th>New Mechanism</th><th>New Trade-off</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+      downloadFile('intern-atlas-report.html', reportHtml, 'text/html');
+    }
+
+    // Bind new Interactive Research Canvas controls
+    document.querySelectorAll('[data-frontier-atlas]').forEach((b) => {
+      b.addEventListener('click', () => loadFrontierAtlas(b.dataset.frontierAtlas));
+    });
+    $('mergeUpBtn')?.addEventListener('click', () => {
+      if (state.selection?.kind === 'paper') mergeExpandPaper(state.selection.id, 'ancestry');
+    });
+    $('mergeDownBtn')?.addEventListener('click', () => {
+      if (state.selection?.kind === 'paper') mergeExpandPaper(state.selection.id, 'branch');
+    });
+    $('pinPaperBtn')?.addEventListener('click', () => {
+      if (state.selection?.kind !== 'paper') return;
+      const pid = state.selection.id;
+      if (state.pinnedIds.has(pid)) state.pinnedIds.delete(pid);
+      else state.pinnedIds.add(pid);
+      $('pinPaperBtn').textContent = state.pinnedIds.has(pid) ? 'Unpin' : 'Pin';
+      updateVisualStates();
+    });
+    $('graphSvg')?.addEventListener('dblclick', (evt) => {
+      const nodeEl = evt.target.closest('.g-node');
+      if (nodeEl) mergeExpandPaper(nodeEl.getAttribute('data-id'), 'neighborhood');
+    });
+    $('toggleComparesBtn')?.addEventListener('click', () => {
+      state.hideCompares = !state.hideCompares;
+      $('toggleComparesBtn').classList.toggle('is-active', state.hideCompares);
+      $('researchToggle')?.classList.toggle('is-active', state.hideCompares || state.backboneOnly);
+      updateVisualStates();
+    });
+    $('toggleBackboneBtn')?.addEventListener('click', () => {
+      state.backboneOnly = !state.backboneOnly;
+      $('toggleBackboneBtn').classList.toggle('is-active', state.backboneOnly);
+      $('researchToggle')?.classList.toggle('is-active', state.hideCompares || state.backboneOnly);
+      if (state.backboneOnly) autoHighlightLongestLocalChain();
+      else clearPath(true);
+    });
+    $('toggleGapsBtn')?.addEventListener('click', () => {
+      closePopovers();
+      activateTab('gaps');
+      runFrontierGaps();
+    });
+    $('toggleRadarBtn')?.addEventListener('click', () => {
+      closePopovers();
+      activateTab('radar');
+    });
+    $('openCompareBtn')?.addEventListener('click', () => {
+      closePopovers();
+      activateTab('compare');
+    });
+    $('downloadLatexBtn')?.addEventListener('click', downloadLatexPack);
+    $('downloadMermaidBtn')?.addEventListener('click', downloadMermaidPack);
+    $('downloadHtmlReportBtn')?.addEventListener('click', downloadOfflineHtmlReport);
+
+    $('langToggle').addEventListener('click', () => applyUiLang(uiLang === 'en' ? 'zh' : 'en'));
+    $('themeToggle').addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
     $('runPathBtn').addEventListener('click', () => {
-      runPathTrace($('pathFromSelect').value, $('pathToSelect').value, $('pathDirSelect').value);
+      runPathTrace($('pathFromSelect').value, $('pathToSelect').value, $('pathDirSelect').value, $('pathModeSelect')?.value || 'bridge');
     });
     $('clearPathBtn').addEventListener('click', () => {
       clearPath(true);
@@ -3734,12 +4688,20 @@ INDEX_HTML = r"""<!doctype html>
         $('query').value = sp.get('q');
       }
       const urlTab = sp.get('tab');
-      if (['papers', 'edges', 'methods', 'timeline'].includes(urlTab)) {
+      if (['papers', 'edges', 'compare', 'gaps', 'radar', 'methods', 'timeline'].includes(urlTab)) {
         state.activeTab = urlTab;
         document.querySelectorAll('.reader-tabs button').forEach((x) => {
           x.classList.toggle('is-active', x.dataset.tab === urlTab);
         });
       }
+      try {
+        // Default to crisp editorial light theme matching GitHub Pages unless user explicitly chose dark mode
+        const savedTheme = localStorage.getItem('intern_atlas_theme');
+        if (savedTheme === 'dark') {
+          applyTheme('dark');
+        }
+      } catch {}
+      if (sp.get('lang') === 'zh') applyUiLang('zh');
       updateExportButtons();
       if (HOSTED_ONLY_MODE) {
         loadStaticPresets();

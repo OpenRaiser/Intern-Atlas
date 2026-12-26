@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass
@@ -27,6 +28,8 @@ class PaperRecord:
     methods: list[MethodMention] = field(default_factory=list)
     bottlenecks: list[str] = field(default_factory=list)
     contribution: str = ""
+    external_ids: dict[str, str] = field(default_factory=dict)
+    references_text: str = ""
 
 
 @dataclass
@@ -41,4 +44,7 @@ class RelationEdge:
     source_method: str = ""
     target_method: str = ""
     method_relation: str = ""
+    tradeoff: str = ""
+    provenance: str = ""
+    contexts: list[dict[str, Any]] = field(default_factory=list)
 

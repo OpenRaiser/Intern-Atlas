@@ -25,8 +25,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
           pytest -q
-      - name: Build Hosted-only static site
-        run: python scripts/build_pages.py --out dist
+      - name: Preserve previous verified presets.json if present on gh-pages
+        run: |
+          mkdir -p .prev_pages
+          if git fetch --depth 1 origin gh-pages 2>/dev/null && git show origin/gh-pages:data/presets.json > .prev_pages/presets.json 2>/dev/null; then
+            echo "Loaded fallback presets.json from existing gh-pages"
+          else
+            rm -f .prev_pages/presets.json
+          fi
+      - name: Build Hosted-only static site with asset and preset gates
+        run: |
+          python scripts/build_pages.py --out dist --fallback-presets .prev_pages/presets.json --strict-presets
+          test -f dist/assets/icons/claudecode-color.svg
+          test -f dist/assets/icons/codex-color.svg
+          test -f dist/assets/icons/deepseek-color.svg
+          test -f dist/assets/icons/antigravity-color.svg
+          test -f dist/assets/icons/workbuddy-color.svg
       - name: Update gh-pages branch
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,6 +6,14 @@
 
 <p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">Browse the atlas ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">Web explorer ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">Paper</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">Dataset</a> &nbsp; / &nbsp; <a href="docs/API_USAGE.md">API docs</a></p>
 
+> **Evidence boundary at a glance** — Know which layer you are querying before citing claims:
+>
+> | Mode | Papers / Links | How edges are produced | Citation quotes (`contexts`) | Best used for |
+> | --- | --- | --- | --- | --- |
+> | **Hosted Atlas (`--remote`)** | ~4.2M total nodes (1.03M full papers + external citation stubs), 9.41M typed links | Full-corpus reference parsing + 2-stage LLM classification (70.4% audited edge-type accuracy) + SGT-MCTS | Available on hosted service | Broad literature lineage & neighborhood surveys |
+> | **Local LLM build** | Your PDFs / `.bib` / arXiv | Local reference/citation matching + LLM bottleneck/mechanism/trade-off extraction | Grounded when PDF refs match (`llm_grounded`); abstract-only otherwise (`llm_abstract_only`) | Project reading lists & lab corpora |
+> | **Local offline (`--no-llm`)** | Your local files | Curated JSON edges (`curated`) or terminology-overlap heuristics (`heuristic`) | Only on curated/patched edges | Zero-cost smoke tests & curated lineage packs |
+
 ## Web explorer
 
 Open directly in a browser — no install or API key needed:
@@ -57,7 +65,7 @@ Just send this prompt to your agent (requires Python `≥ 3.10`, no API key need
 
 > Clone `https://github.com/OpenRaiser/Intern-Atlas`, install it, set up its MCP server (`intern-atlas mcp --remote` for the hosted graph) following the repo instructions, and verify it works.
 
-Or install manually and register the MCP server (replace `--remote` with `--db /path/to/outputs/curated.db` for a local SQLite graph):
+Or install the lightweight core (`httpx` only — no PyMuPDF or FastAPI needed for `--remote`) and register the MCP server (replace `--remote` with `--db /path/to/outputs/curated.db` for a local SQLite graph):
 
 ```bash
 git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
@@ -75,22 +83,50 @@ pip install -e ./Intern-Atlas
 }
 ```
 
-**6 Built-in MCP Tools**: `intern_atlas_evidence_context` · `intern_atlas_search_papers` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path`.
+**12 Built-in MCP Tools + 3 MCP Prompts** (plus native `skills/intern-atlas/SKILL.md` installed via `intern-atlas setup --agent all`):
+- **4 High-Level Composite Tools** (share persistent `ResearchCase` `case_id@rev` so an agent finishes a full proposal stress-test + Related Work in 2 calls): `atlas_landscape` · `atlas_idea_radar` · `atlas_frontier` · `atlas_related_work`.
+- **8 Granular Drill-Down Tools**: `intern_atlas_evidence_context` (defaults to token-frugal `format="compact"`, supports `"full"` and `"prompt"`) · `intern_atlas_search_papers` · `intern_atlas_get_paper` · `intern_atlas_search_methods` · `intern_atlas_evolution_edges` · `intern_atlas_paper_neighborhood` · `intern_atlas_find_path` (`mode="bridge"|"lineage"`) · `intern_atlas_evolution_chain`.
+
+### Live Atlas Growth, Decision Workflows & 2025–2026 Frontier Atlases
+
+Grow a live **"Method Git Log"** for any emerging topic or arXiv/DOI seed in ~30 seconds (OpenAlex + arXiv with zero-LLM `1000 → 40` milestone core selection and a 5-paper reading path), slice HuggingFace datasets locally, or run Prior-Art Radar, Frontier Gaps, and LaTeX/BibTeX/Mermaid Paper Pack export right from the CLI:
+
+```bash
+# 1. Grow a live atlas from a seed paper or emerging topic (works with or without an LLM key)
+intern-atlas grow --seed 2501.12948 --topic "Reasoning RL GRPO" --out outputs/r1.db --no-llm
+
+# 2. Slice a topic subgraph from HuggingFace OpenRaiser/Intern-Atlas
+intern-atlas pull-hf --query "FlashAttention" --out outputs/hf_flash.db
+
+# 3. Stress-test an idea (collision radar + Reviewer-2 must-cite baselines), scan frontier gaps, and export Paper Pack
+intern-atlas build --input examples/atlases/reasoning_rl.json --out outputs/reasoning_rl.db --no-llm --max-pairs 0
+intern-atlas radar --db outputs/reasoning_rl.db --idea "Remove length bias and use sequence-level importance ratios in GRPO for MoE reasoning"
+intern-atlas gaps --db outputs/reasoning_rl.db
+intern-atlas pack --db outputs/reasoning_rl.db --topic "Reasoning RL" --out-dir outputs/paper_pack
+
+# 4. Install native Agent Skill for Claude Code, Codex, and Antigravity
+intern-atlas setup --agent all
+```
+
+Built-in 2025–2026 Frontier Atlases (1-click loadable in the Web Canvas under **2026 Reasoning RL / Agentic Coding / World Models**):
+- [examples/atlases/reasoning_rl.json](examples/atlases/reasoning_rl.json) (`CoT → PRM / s1` vs `GRPO → DeepSeek-R1 → Dr. GRPO / DAPO / GSPO → ProRL`)
+- [examples/atlases/agentic_coding.json](examples/atlases/agentic_coding.json) (`ReAct → SWE-agent / CodeAct / Agentless / OpenHands / SWE-smith → R2E-Gym`)
+- [examples/atlases/world_models.json](examples/atlases/world_models.json) (`DiT → GameNGen / Genie / Wan2.1 → Matrix-Game 2.0 → DreamZero`)
 
 **Example Prompts**:
-- **Trace method lineage & draft Related Work**: *"Trace how `FlashAttention` evolved from `Transformer`, listing each hop's prior bottleneck and new mechanism with confidence scores, then draft a grounded Related Work paragraph with BibTeX."*
-- **Anchor neighborhood survey & gap finding**: *"Expand the paper neighborhood around `PiFold` in protein inverse folding, compare its precursors (GVP, ProteinMPNN) against follow-up works by bottleneck and mechanism, and highlight two open trade-offs."*
+- **Trace method lineage & draft grounded Related Work**: *"Trace how `FlashAttention` evolved from `Transformer`, listing each hop's paper ID, prior bottleneck, new mechanism, trade-off, confidence, and provenance, then draft a Related Work paragraph citing only verified IDs with BibTeX."*
+- **Anchor neighborhood survey & open-bottleneck audit**: *"Expand the paper neighborhood around `PiFold` in protein inverse folding, compare its precursors (GVP, ProteinMPNN) against follow-up works by bottleneck and mechanism, and highlight two bottlenecks that have no recorded resolution within this retrieved evidence pack (marking unverified inferences clearly)."*
 
 ## Quick start
 
-**Install.** Use Python 3.10 or later. On macOS or Linux, run these commands in Bash.
+**Install.** Use Python 3.10 or later. Install the minimal core (`intern-atlas`) for CLI/MCP, add `[server]` for the local Web workspace, `[pdf]` for PDF ingestion, or `[all]` for everything:
 
 ```bash
 git clone https://github.com/OpenRaiser/Intern-Atlas.git
 cd Intern-Atlas
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install -e ".[all]"
 ```
 
 <details>
@@ -100,7 +136,7 @@ python -m pip install -e .
 git clone https://github.com/OpenRaiser/Intern-Atlas.git
 cd Intern-Atlas
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install -e ".[all]"
 ```
 
 From the repository root in this PowerShell session, replace the CLI executable `intern-atlas` with `.\.venv\Scripts\intern-atlas.exe`.
@@ -151,21 +187,21 @@ In `outputs/smoke.json`, *FlashAttention* points to *Attention Is All You Need*.
 
 ## Build from your own papers
 
-Set the API base URL, key and model in the terminal that will run the builder. The client appends `/chat/completions` to the base URL. In Bash:
+Set the API base URL, key and model in the terminal that will run the builder. The client appends `/chat/completions` to the base URL (legacy `S4S_LLM_*` and `OPENAI_*` variables also remain supported). In Bash:
 
 ```bash
-export S4S_LLM_BASE_URL="https://your-openai-compatible-host/v1"
-export S4S_LLM_API_KEY="YOUR_API_KEY"
-export S4S_LLM_MODELS="gpt-4o-mini"
+export INTERN_ATLAS_LLM_BASE_URL="https://your-openai-compatible-host/v1"
+export INTERN_ATLAS_LLM_API_KEY="YOUR_API_KEY"
+export INTERN_ATLAS_LLM_MODELS="gpt-4o-mini"
 ```
 
 <details>
 <summary>Set the same variables in PowerShell</summary>
 
 ```powershell
-$env:S4S_LLM_BASE_URL = "https://your-openai-compatible-host/v1"
-$env:S4S_LLM_API_KEY = "YOUR_API_KEY"
-$env:S4S_LLM_MODELS = "gpt-4o-mini"
+$env:INTERN_ATLAS_LLM_BASE_URL = "https://your-openai-compatible-host/v1"
+$env:INTERN_ATLAS_LLM_API_KEY = "YOUR_API_KEY"
+$env:INTERN_ATLAS_LLM_MODELS = "gpt-4o-mini"
 ```
 
 The multiline CLI and curl examples below use Bash syntax. In PowerShell, enter CLI arguments on one line.
@@ -174,9 +210,9 @@ The multiline CLI and curl examples below use Bash syntax. In PowerShell, enter 
 
 Keep API keys, `.env` files, generated databases and PDF corpora out of version control.
 
-The builder extracts method names, selects up to 120 candidate pairs by word overlap, and sends a summary of each pair to the model. If a classification call fails, the builder scores that pair with the heuristic. The build summary records whether a model client was configured in `llm_used`. [Builder](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L66) · [CLI defaults](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/cli.py#L28)
+The builder extracts paper metadata (including publication year, authors, venue, and tail PDF References), prioritizes citation-grounded pairs with per-paper round-robin fairness up to `max_pairs` (default 120), and classifies each pair with retry backoff. Every edge records its `provenance` (`curated`, `llm_grounded`, `llm_abstract_only`, `heuristic`, or `patch`) plus any newly introduced `tradeoff`. [Builder](src/intern_atlas/builder.py) · [CLI defaults](src/intern_atlas/cli.py)
 
-For fallback models, set `S4S_LLM_MODELS` to a comma-separated list such as `model-a,model-b,model-c`.
+For fallback models, set `INTERN_ATLAS_LLM_MODELS` to a comma-separated list such as `model-a,model-b,model-c`.
 
 **From a folder of PDFs.** This example reads up to eight pages per paper and makes up to six model requests at a time. On later runs, the builder reuses saved responses for matching papers and pairs.
 
@@ -364,7 +400,15 @@ curl -X POST "http://127.0.0.1:8000/api/v1/remote/evidence/context" \
 | Local model-assisted output | A model classifies shortlisted pairs from paper summaries, with per-pair heuristic fallback on errors | Inspect the descriptions against your papers. The local writer initializes `contexts_json` as an empty list. |
 | Research graph in the paper | References resolved from the corpus, classified using the citing text and enriched with evidence | Use the source passage to assess whether the reported relation and its direction are justified. |
 
-[Local pair classifier](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/builder.py#L269) · [SQLite writer](https://github.com/OpenRaiser/Intern-Atlas/blob/1185dc36555c547b5b6e9553779cb498a15ce587/src/intern_atlas/db.py#L144) · [Research pipeline](https://arxiv.org/html/2604.28158v2#S3.SS2)
+[Local pair classifier](src/intern_atlas/builder.py) · [SQLite writer & schema migrations](src/intern_atlas/db.py) · [Research pipeline](https://arxiv.org/html/2604.28158v2#S3.SS2)
+
+You can reproduce the difference between **shortest-hop bridge search** (`mode=bridge`, which skips intermediate milestones like ResNeXt when a direct citation shortcut exists) and **mechanism-covering lineage recovery** (`mode=lineage`), or apply auditable JSONL community corrections:
+
+```bash
+intern-atlas build --input examples/benchmark_lineages.json --out outputs/bench.db --no-llm --max-pairs 0
+intern-atlas eval-lineage --db outputs/bench.db --benchmark examples/benchmark_lineages.json --mode both
+intern-atlas patch --db outputs/curated.db --patch examples/sample_patch.jsonl
+```
 
 ### From a citation to a traversable edge
 

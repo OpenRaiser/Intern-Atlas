@@ -11,6 +11,8 @@ from typing import Any, Iterator, Sequence
 from .models import PaperRecord, RelationEdge
 from .util import method_id_for, method_key
 
+SCHEMA_VERSION = 2
+
 FTS_SCHEMA_SQL = """
 CREATE VIRTUAL TABLE IF NOT EXISTS papers_fts USING fts5(
   internal_id UNINDEXED,
@@ -24,6 +26,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS methods_fts USING fts5(
   method_id UNINDEXED,
   canonical_name,
   description,
+  aliases_text,
   tokenize='unicode61 remove_diacritics 1'
 );
 """
@@ -38,6 +41,7 @@ CREATE TABLE IF NOT EXISTS papers (
   venue TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'full',
   paper_type TEXT NOT NULL DEFAULT 'research',
+  external_ids_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -77,7 +81,19 @@ CREATE TABLE IF NOT EXISTS citations (
   source_method TEXT,
   target_method TEXT,
   method_relation TEXT,
+  fine_tradeoff TEXT NOT NULL DEFAULT '',
+  provenance TEXT NOT NULL DEFAULT '',
   contexts_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (source_id, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS unverified_candidates (
+  source_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  score REAL NOT NULL DEFAULT 0.0,
+  shared_methods_json TEXT NOT NULL DEFAULT '[]',
+  reason TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (source_id, target_id)
 );
@@ -88,7 +104,47 @@ CREATE INDEX IF NOT EXISTS idx_citations_target ON citations(target_id);
 CREATE INDEX IF NOT EXISTS idx_citations_type ON citations(fine_edge_type);
 CREATE INDEX IF NOT EXISTS idx_paper_methods_paper ON paper_methods(paper_id);
 CREATE INDEX IF NOT EXISTS idx_paper_methods_method ON paper_methods(method_id);
+CREATE INDEX IF NOT EXISTS idx_method_aliases_lower ON method_aliases(alias_lower);
 """
+
+
+def _table_columns(conn: sqlite3.Connection, table_name: str) -> set[str]:
+    return {str(row[1]) for row in conn.execute(f"PRAGMA table_info({table_name})").fetchall()}
+
+
+def _migrate_schema(conn: sqlite3.Connection) -> None:
+    """Idempotently migrate older v0/v1 databases to SCHEMA_VERSION inside a transaction."""
+    uv = int(conn.execute("PRAGMA user_version").fetchone()[0] or 0)
+    if uv > SCHEMA_VERSION:
+        raise RuntimeError(
+            f"Database schema version {uv} is newer than supported version {SCHEMA_VERSION}. "
+            "Please upgrade intern-atlas before writing to this database."
+        )
+    conn.executescript(SCHEMA_SQL)
+    paper_cols = _table_columns(conn, "papers")
+    if "external_ids_json" not in paper_cols:
+        conn.execute("ALTER TABLE papers ADD COLUMN external_ids_json TEXT NOT NULL DEFAULT '{}'")
+    cit_cols = _table_columns(conn, "citations")
+    if "fine_tradeoff" not in cit_cols:
+        conn.execute("ALTER TABLE citations ADD COLUMN fine_tradeoff TEXT NOT NULL DEFAULT ''")
+    if "provenance" not in cit_cols:
+        conn.execute("ALTER TABLE citations ADD COLUMN provenance TEXT NOT NULL DEFAULT ''")
+
+    # Recreate methods_fts if it predates aliases_text column
+    rebuilt_fts_needed = False
+    if has_fts_table(conn, "methods_fts"):
+        mfts_cols = _table_columns(conn, "methods_fts")
+        if "aliases_text" not in mfts_cols:
+            conn.execute("DROP TABLE methods_fts")
+            rebuilt_fts_needed = True
+    try:
+        conn.executescript(FTS_SCHEMA_SQL)
+    except sqlite3.OperationalError:
+        pass
+    else:
+        if rebuilt_fts_needed:
+            rebuild_fts(conn)
+    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def connect(db_path: str | Path, *, readonly: bool = False) -> sqlite3.Connection:
@@ -110,11 +166,7 @@ def connect(db_path: str | Path, *, readonly: bool = False) -> sqlite3.Connectio
     except sqlite3.DatabaseError:
         pass
     if not readonly:
-        conn.executescript(SCHEMA_SQL)
-        try:
-            conn.executescript(FTS_SCHEMA_SQL)
-        except sqlite3.OperationalError:
-            pass
+        _migrate_schema(conn)
         conn.commit()
     return conn
 
@@ -172,12 +224,28 @@ def rebuild_fts(conn: sqlite3.Connection) -> None:
         """
     )
     conn.execute("DELETE FROM methods_fts")
-    conn.execute(
-        """
-        INSERT INTO methods_fts (method_id, canonical_name, description)
-        SELECT method_id, canonical_name, description FROM methods
-        """
-    )
+    mfts_cols = _table_columns(conn, "methods_fts")
+    if "aliases_text" in mfts_cols:
+        conn.execute(
+            """
+            INSERT INTO methods_fts (method_id, canonical_name, description, aliases_text)
+            SELECT
+              m.method_id,
+              m.canonical_name,
+              m.description,
+              COALESCE(GROUP_CONCAT(ma.alias_display, ' '), '')
+            FROM methods m
+            LEFT JOIN method_aliases ma ON ma.method_id = m.method_id
+            GROUP BY m.method_id
+            """
+        )
+    else:
+        conn.execute(
+            """
+            INSERT INTO methods_fts (method_id, canonical_name, description)
+            SELECT method_id, canonical_name, description FROM methods
+            """
+        )
 
 
 def search_papers_fts(
@@ -226,14 +294,16 @@ def search_methods_fts(
     expr = fts_query_string(q)
     if not expr or not has_fts_table(conn, "methods_fts"):
         return []
+    mfts_cols = _table_columns(conn, "methods_fts")
+    bm25_weights = "0.0, 8.0, 2.0, 6.0" if "aliases_text" in mfts_cols else "0.0, 8.0, 2.0"
     try:
         return conn.execute(
-            """
+            f"""
             SELECT m.method_id, m.canonical_name, m.description, m.origin_paper_id
             FROM methods_fts
             JOIN methods m ON m.method_id = methods_fts.method_id
             WHERE methods_fts MATCH ?
-            ORDER BY bm25(methods_fts, 0.0, 8.0, 2.0), m.canonical_name
+            ORDER BY bm25(methods_fts, {bm25_weights}), m.canonical_name
             LIMIT ? OFFSET ?
             """,
             (expr, limit, offset),
@@ -242,16 +312,33 @@ def search_methods_fts(
         return []
 
 
-def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[RelationEdge]) -> dict[str, int]:
+def write_graph(
+    db_path: str | Path,
+    records: list[PaperRecord],
+    edges: list[RelationEdge],
+    *,
+    replace: bool = False,
+) -> dict[str, int]:
     conn = connect(db_path)
     method_ids: dict[str, str] = {}
+
+    if replace:
+        conn.execute("DELETE FROM paper_methods")
+        conn.execute("DELETE FROM method_aliases")
+        conn.execute("DELETE FROM citations")
+        conn.execute("DELETE FROM methods")
+        conn.execute("DELETE FROM papers")
+        conn.execute("DELETE FROM unverified_candidates")
+
+    # Track per-(paper_id, method_id) best relationship priority so 'introduces' wins over 'uses'
+    _REL_PRIO = {"introduces": 4, "extends": 3, "compares": 2, "uses": 1}
 
     for rec in records:
         conn.execute(
             """
             INSERT OR REPLACE INTO papers
-              (internal_id, title, abstract, year, authors_json, venue, status, paper_type)
-            VALUES (?, ?, ?, ?, ?, ?, 'full', 'research')
+              (internal_id, title, abstract, year, authors_json, venue, status, paper_type, external_ids_json)
+            VALUES (?, ?, ?, ?, ?, ?, 'full', 'research', ?)
             """,
             (
                 rec.paper_id,
@@ -260,22 +347,43 @@ def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[Rel
                 rec.year,
                 json.dumps(rec.authors, ensure_ascii=False),
                 rec.venue,
+                json.dumps(rec.external_ids or {}, ensure_ascii=False),
             ),
         )
+        best_mentions: dict[str, tuple[int, Any]] = {}
         for mention in rec.methods:
             key = method_key(mention.name)
+            if not key:
+                continue
+            prio = _REL_PRIO.get(mention.relationship, 1)
+            prev = best_mentions.get(key)
+            if prev is None or prio > prev[0] or (prio == prev[0] and len(mention.description) > len(prev[1].description)):
+                best_mentions[key] = (prio, mention)
+
+        for key, (_, mention) in best_mentions.items():
             method_id = method_ids.setdefault(key, method_id_for(mention.name))
+            origin_pid = rec.paper_id if mention.relationship == "introduces" else None
             conn.execute(
                 """
-                INSERT OR IGNORE INTO methods
+                INSERT INTO methods
                   (method_id, canonical_name, description, origin_paper_id)
                 VALUES (?, ?, ?, ?)
+                ON CONFLICT(method_id) DO UPDATE SET
+                  canonical_name = CASE
+                    WHEN excluded.origin_paper_id IS NOT NULL THEN excluded.canonical_name
+                    ELSE methods.canonical_name
+                  END,
+                  description = CASE
+                    WHEN length(excluded.description) > length(methods.description) THEN excluded.description
+                    ELSE methods.description
+                  END,
+                  origin_paper_id = COALESCE(methods.origin_paper_id, excluded.origin_paper_id)
                 """,
                 (
                     method_id,
                     mention.name,
                     mention.description,
-                    rec.paper_id if mention.relationship == "introduces" else None,
+                    origin_pid,
                 ),
             )
             conn.execute(
@@ -302,8 +410,8 @@ def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[Rel
               (source_id, target_id, fine_edge_type, fine_bottleneck,
                fine_mechanism, fine_bottleneck_dimension, fine_confidence,
                fine_status, source_method, target_method, method_relation,
-               contexts_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?, ?, ?, '[]')
+               fine_tradeoff, provenance, contexts_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?, ?, ?, ?, ?, ?)
             """,
             (
                 edge.source_id,
@@ -316,6 +424,9 @@ def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[Rel
                 edge.source_method,
                 edge.target_method,
                 edge.method_relation,
+                edge.tradeoff,
+                edge.provenance or "unknown",
+                json.dumps(edge.contexts or [], ensure_ascii=False),
             ),
         )
 
@@ -324,6 +435,124 @@ def write_graph(db_path: str | Path, records: list[PaperRecord], edges: list[Rel
     stats = graph_stats(conn)
     conn.close()
     return stats
+
+
+def apply_patch_jsonl(db_path: str | Path, patch_path: str | Path) -> dict[str, int]:
+    """Apply versioned JSONL community data corrections inside one atomic transaction.
+
+    Supported operations per JSONL line:
+      - {"op": "update_edge", "source_id": ..., "target_id": ..., "fields": {...}, "expected_old_hash": "..."}
+      - {"op": "add_edge", "edge": {...}}
+      - {"op": "delete_edge", "source_id": ..., "target_id": ...}
+    """
+    import hashlib
+
+    raw_lines = Path(patch_path).read_text(encoding="utf-8").splitlines()
+    conn = connect(db_path)
+    applied = 0
+    skipped = 0
+    try:
+        for line_no, raw in enumerate(raw_lines, 1):
+            text = raw.strip()
+            if not text or text.startswith("#"):
+                continue
+            item = json.loads(text)
+            op = str(item.get("op") or "").strip().lower()
+            if op == "update_edge":
+                src = str(item["source_id"])
+                tgt = str(item["target_id"])
+                row = conn.execute(
+                    "SELECT * FROM citations WHERE source_id = ? AND target_id = ?",
+                    (src, tgt),
+                ).fetchone()
+                if row is None:
+                    raise ValueError(f"Patch line {line_no}: edge {src}->{tgt} not found")
+                expected_hash = item.get("expected_old_hash")
+                if expected_hash:
+                    cur = edge_summary(row)
+                    digest = hashlib.sha256(
+                        json.dumps(cur, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                    ).hexdigest()[:16]
+                    if digest != str(expected_hash)[:16]:
+                        raise ValueError(
+                            f"Patch line {line_no}: hash mismatch for {src}->{tgt} (expected {expected_hash}, got {digest})"
+                        )
+                fields = item.get("fields") or {}
+                col_map = {
+                    "edge_type": "fine_edge_type",
+                    "bottleneck": "fine_bottleneck",
+                    "mechanism": "fine_mechanism",
+                    "tradeoff": "fine_tradeoff",
+                    "dimension": "fine_bottleneck_dimension",
+                    "confidence": "fine_confidence",
+                    "source_method": "source_method",
+                    "target_method": "target_method",
+                    "contexts": "contexts_json",
+                }
+                sets: list[str] = ["provenance = 'patch'"]
+                vals: list[Any] = []
+                for fk, fv in fields.items():
+                    if fk not in col_map:
+                        continue
+                    col = col_map[fk]
+                    sets.append(f"{col} = ?")
+                    vals.append(json.dumps(fv, ensure_ascii=False) if fk == "contexts" else fv)
+                vals.extend([src, tgt])
+                conn.execute(
+                    f"UPDATE citations SET {', '.join(sets)} WHERE source_id = ? AND target_id = ?",
+                    vals,
+                )
+                applied += 1
+            elif op == "add_edge":
+                e = item["edge"]
+                src = str(e["source_id"])
+                tgt = str(e["target_id"])
+                for pid in (src, tgt):
+                    if not conn.execute("SELECT 1 FROM papers WHERE internal_id = ?", (pid,)).fetchone():
+                        raise ValueError(f"Patch line {line_no}: referenced paper {pid} does not exist")
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO citations
+                      (source_id, target_id, fine_edge_type, fine_bottleneck, fine_mechanism,
+                       fine_bottleneck_dimension, fine_confidence, fine_status, source_method,
+                       target_method, method_relation, fine_tradeoff, provenance, contexts_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?, ?, ?, ?, 'patch', ?)
+                    """,
+                    (
+                        src,
+                        tgt,
+                        str(e.get("edge_type") or "extends"),
+                        str(e.get("bottleneck") or ""),
+                        str(e.get("mechanism") or ""),
+                        str(e.get("dimension") or ""),
+                        float(e.get("confidence", 0.85)),
+                        str(e.get("source_method") or ""),
+                        str(e.get("target_method") or ""),
+                        str(e.get("method_relation") or ""),
+                        str(e.get("tradeoff") or ""),
+                        json.dumps(e.get("contexts") or [], ensure_ascii=False),
+                    ),
+                )
+                applied += 1
+            elif op == "delete_edge":
+                cur = conn.execute(
+                    "DELETE FROM citations WHERE source_id = ? AND target_id = ?",
+                    (str(item["source_id"]), str(item["target_id"])),
+                )
+                if cur.rowcount:
+                    applied += 1
+                else:
+                    skipped += 1
+            else:
+                raise ValueError(f"Patch line {line_no}: unsupported op {op!r}")
+        rebuild_fts(conn)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+    return {"applied": applied, "skipped": skipped}
 
 
 def export_json(db_path: str | Path, json_path: str | Path) -> None:
@@ -339,8 +568,11 @@ def export_json(db_path: str | Path, json_path: str | Path) -> None:
                 SELECT source_id, target_id, fine_edge_type AS edge_type,
                        fine_bottleneck AS bottleneck,
                        fine_mechanism AS mechanism,
+                       fine_tradeoff AS tradeoff,
                        fine_bottleneck_dimension AS dimension,
-                       fine_confidence AS confidence
+                       fine_confidence AS confidence,
+                       provenance,
+                       contexts_json
                 FROM citations
                 WHERE fine_edge_type IS NOT NULL AND fine_edge_type != 'background'
                 ORDER BY fine_confidence DESC
@@ -392,7 +624,8 @@ def graph_stats_detailed(conn: sqlite3.Connection) -> dict[str, Any]:
 
 
 def paper_summary(row: sqlite3.Row) -> dict[str, Any]:
-    return {
+    keys = set(row.keys())
+    out: dict[str, Any] = {
         "paper_id": row["internal_id"],
         "title": row["title"],
         "abstract": row["abstract"],
@@ -402,18 +635,38 @@ def paper_summary(row: sqlite3.Row) -> dict[str, Any]:
         "status": row["status"],
         "paper_type": row["paper_type"],
     }
+    if "external_ids_json" in keys:
+        try:
+            ext = json.loads(row["external_ids_json"] or "{}")
+            if isinstance(ext, dict) and ext:
+                out["external_ids"] = ext
+        except Exception:
+            pass
+    return out
 
 
 def edge_summary(row: sqlite3.Row) -> dict[str, Any]:
+    keys = set(row.keys())
+    contexts: list[dict[str, Any]] = []
+    if "contexts_json" in keys and row["contexts_json"]:
+        try:
+            parsed = json.loads(row["contexts_json"])
+            if isinstance(parsed, list):
+                contexts = parsed
+        except Exception:
+            contexts = []
     return {
         "source_paper_id": row["source_id"],
         "target_paper_id": row["target_id"],
         "edge_type": row["fine_edge_type"],
         "bottleneck": row["fine_bottleneck"] or "",
         "mechanism": row["fine_mechanism"] or "",
+        "tradeoff": (row["fine_tradeoff"] or "") if "fine_tradeoff" in keys else "",
         "dimension": row["fine_bottleneck_dimension"] or "",
-        "confidence": row["fine_confidence"] or 0.0,
+        "confidence": float(row["fine_confidence"]) if row["fine_confidence"] is not None else 0.0,
         "source_method": row["source_method"] or "",
         "target_method": row["target_method"] or "",
+        "provenance": (row["provenance"] or "") if "provenance" in keys else "",
+        "contexts": contexts,
     }
 

@@ -22,10 +22,12 @@ intern-atlas build --input examples/papers.txt --out outputs/smoke.db --no-llm
 ## LLM Configuration
 
 ```bash
-export S4S_LLM_BASE_URL="https://your-openai-compatible-host/v1"
-export S4S_LLM_API_KEY="YOUR_API_KEY"
-export S4S_LLM_MODELS="model-a,model-b"
+export INTERN_ATLAS_LLM_BASE_URL="https://your-openai-compatible-host/v1"
+export INTERN_ATLAS_LLM_API_KEY="YOUR_API_KEY"
+export INTERN_ATLAS_LLM_MODELS="model-a,model-b"
 ```
+
+Legacy `S4S_LLM_*` and `OPENAI_*` environment variables are also supported.
 
 The API must implement:
 

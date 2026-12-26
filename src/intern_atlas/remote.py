@@ -7,7 +7,7 @@ import os
 import re
 import threading
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 
@@ -51,6 +51,24 @@ _MODE_DEFAULTS = {
     "balanced": {"max_papers": 24, "max_edges": 50, "depth": 1},
     "deep": {"max_papers": 60, "max_edges": 150, "depth": 2},
 }
+_LINEAGE_PRIORITY = {
+    "improves": 3,
+    "extends": 3,
+    "replaces": 3,
+    "adapts": 3,
+    "combines": 2,
+    "uses_component": 2,
+    "compares": 0,
+}
+
+
+def _safe_confidence(raw: Any, default: float = 0.75) -> float:
+    if raw is None or raw == "":
+        return default
+    try:
+        return max(0.0, min(1.0, float(raw)))
+    except (TypeError, ValueError):
+        return default
 
 
 def normalize_hosted_base_url(base_url: str) -> str:
@@ -259,11 +277,22 @@ def hydrate_hosted_subgraph(raw: dict[str, Any]) -> dict[str, Any]:
         dedup_papers[pid] = p
     papers_out = dedup_papers
 
+    raw_edges = [
+        e for e in (raw.get("edges") or raw.get("evolution_edges") or raw.get("method_edges") or [])
+        if isinstance(e, dict)
+    ]
+    # Sort by substantive lineage priority & confidence BEFORE endpoint dedup so an earlier
+    # 'compares' edge can never shadow an 'improves'/'extends' edge between the same papers.
+    raw_edges.sort(
+        key=lambda e: (
+            _LINEAGE_PRIORITY.get(str(e.get("edge_type") or "").strip().lower(), 1),
+            _safe_confidence(e.get("confidence"), 0.75),
+        ),
+        reverse=True,
+    )
     edges_out: list[dict[str, Any]] = []
     seen_edges: set[tuple[str, str]] = set()
-    for e in raw.get("edges") or raw.get("evolution_edges") or raw.get("method_edges") or []:
-        if not isinstance(e, dict):
-            continue
+    for e in raw_edges:
         src = id_remap.get(str(e.get("source_paper_id") or e.get("source_id") or "").strip()) or str(e.get("source_paper_id") or e.get("source_id") or "").strip()
         tgt = id_remap.get(str(e.get("target_paper_id") or e.get("target_id") or "").strip()) or str(e.get("target_paper_id") or e.get("target_id") or "").strip()
         etype = str(e.get("edge_type") or "").strip()
@@ -280,10 +309,8 @@ def hydrate_hosted_subgraph(raw: dict[str, Any]) -> dict[str, Any]:
         if not ec.get("dimension"):
             dims = ec.get("dimensions")
             ec["dimension"] = str(dims[0]) if isinstance(dims, list) and dims else ""
-        try:
-            ec["confidence"] = float(ec.get("confidence") or 0.75)
-        except (TypeError, ValueError):
-            ec["confidence"] = 0.75
+        ec["confidence"] = _safe_confidence(ec.get("confidence"), 0.75)
+        ec.setdefault("provenance", "hosted")
         edges_out.append(ec)
 
     out = dict(raw)
@@ -361,8 +388,9 @@ class InternAtlasClient:
         json_body: dict[str, Any] | None = None,
     ) -> Any:
         url = self.base_url + path
+        req_headers = self._headers()
         try:
-            res = self._client.request(method, url, headers=self._headers(), params=params, json=json_body)
+            res = self._client.request(method, url, headers=req_headers, params=params, json=json_body)
         except (httpx.ConnectError, httpx.ConnectTimeout):
             # Fallback to environment proxy if direct outbound socket is blocked
             if not self._bypass_proxy:
@@ -373,7 +401,7 @@ class InternAtlasClient:
                     self._bypass_proxy = False
                     self._client = self._make_http_client(trust_env=True)
                     old.close()
-            res = self._client.request(method, url, headers=self._headers(), params=params, json=json_body)
+            res = self._client.request(method, url, headers=req_headers, params=params, json=json_body)
         res.raise_for_status()
         return res.json()
 
@@ -408,7 +436,7 @@ class InternAtlasClient:
         return self._get("/papers/search", params={"q": q, "limit": str(limit)})  # type: ignore[return-value]
 
     def get_paper(self, paper_id: str) -> dict[str, Any]:
-        return self._get(f"/papers/{paper_id}")  # type: ignore[return-value]
+        return self._get(f"/papers/{quote(paper_id, safe='')}")  # type: ignore[return-value]
 
     def unified_search(
         self,
@@ -511,21 +539,25 @@ class InternAtlasClient:
                     p_hits = []
                 anchor_id = self._pick_anchor_paper_id(clean, p_hits if isinstance(p_hits, list) else [])
                 if anchor_id:
-                    nb_depth = 2 if depth >= 2 else 1
+                    nb_depth = 2 if depth >= 2 else (1 if depth >= 1 else 1)
                     sg = self.paper_neighborhood(anchor_id, depth=nb_depth, limit=max_nodes)
                     sg["center_id"] = anchor_id
+                    sg["_actual_depth"] = nb_depth
                     return sg
 
         sg = self.query_subgraph(clean, max_nodes=max_nodes)
+        sg["_actual_depth"] = None
         # Safety net: if /query returned center_id=None (unindexed scan) and one paper is an exact eponymous anchor,
         # pivot to its clean neighborhood so disconnected noise & off-topic 1-hop hubs are eliminated.
         if not sg.get("center_id"):
             anchor_id = self._pick_anchor_paper_id(clean, list((sg.get("papers") or {}).values()))
             if anchor_id:
                 try:
-                    nb = self.paper_neighborhood(anchor_id, depth=2 if depth >= 2 else 1, limit=max_nodes)
+                    nb_depth = 2 if depth >= 2 else 1
+                    nb = self.paper_neighborhood(anchor_id, depth=nb_depth, limit=max_nodes)
                     if len(nb.get("edges") or []) >= len(sg.get("edges") or []):
                         nb["center_id"] = anchor_id
+                        nb["_actual_depth"] = nb_depth
                         return nb
                 except Exception:
                     pass
@@ -541,35 +573,62 @@ class InternAtlasClient:
 
         per_shard = max(8, min(32, (target_nodes + len(shards) - 1) // len(shards) + 4))
 
-        def fetch_shard(term: str) -> dict[str, Any]:
+        def fetch_shard(term: str) -> tuple[dict[str, Any] | None, Exception | None]:
             try:
-                return self._resolve_single_shard_subgraph(term, max_nodes=per_shard, depth=1)
-            except Exception:
-                return {"papers": {}, "methods": {}, "edges": []}
+                return self._resolve_single_shard_subgraph(term, max_nodes=per_shard, depth=1), None
+            except Exception as exc:
+                return None, exc
 
         with ThreadPoolExecutor(max_workers=min(4, len(shards))) as pool:
-            parts = list(pool.map(fetch_shard, shards))
+            results = list(pool.map(fetch_shard, shards))
+
+        parts = [res for res, err in results if res is not None]
+        errors = [(shards[i], err) for i, (_, err) in enumerate(results) if err is not None]
+        # Never turn a total upstream outage into a silent empty 200 success!
+        if not parts and errors:
+            raise errors[0][1]
 
         merged_papers: dict[str, dict[str, Any]] = {}
         merged_methods: dict[str, dict[str, Any]] = {}
-        merged_edges: list[dict[str, Any]] = []
-        seen_edges: set[tuple[str, str]] = set()
+        all_edges: list[dict[str, Any]] = []
         for part in parts:
             merged_papers.update(part.get("papers") or {})
             merged_methods.update(part.get("methods") or {})
-            for e in part.get("edges") or []:
-                k = (e["source_paper_id"], e["target_paper_id"])
-                if k not in seen_edges:
-                    seen_edges.add(k)
-                    merged_edges.append(e)
-        return {"papers": merged_papers, "methods": merged_methods, "edges": merged_edges}
+            all_edges.extend(part.get("edges") or [])
+
+        # Rank before dedup so substantive lineage edges never lose to 'compares' across shards
+        all_edges.sort(
+            key=lambda e: (
+                _LINEAGE_PRIORITY.get(str(e.get("edge_type") or "").lower(), 1),
+                _safe_confidence(e.get("confidence"), 0.0),
+            ),
+            reverse=True,
+        )
+        merged_edges: list[dict[str, Any]] = []
+        seen_edges: set[tuple[str, str]] = set()
+        for e in all_edges:
+            k = (e["source_paper_id"], e["target_paper_id"])
+            if k not in seen_edges:
+                seen_edges.add(k)
+                merged_edges.append(e)
+
+        out: dict[str, Any] = {
+            "papers": merged_papers,
+            "methods": merged_methods,
+            "edges": merged_edges,
+            "_actual_depth": 1,
+        }
+        if errors:
+            out["_partial"] = True
+            out["_warnings"] = [f"shard {term!r} failed: {exc}" for term, exc in errors]
+        return out
 
     def evidence_context(
         self,
         query: str,
         *,
-        max_papers: int = 20,
-        max_edges: int = 40,
+        max_papers: int | None = None,
+        max_edges: int | None = None,
         mode: str = "balanced",
         depth: int | None = None,
         year_from: int | None = None,
@@ -577,33 +636,36 @@ class InternAtlasClient:
         edge_type: str | None = None,
         method: str | None = None,
         include_prompt_context: bool = True,
+        engine: str = "auto",
     ) -> dict[str, Any]:
         preset = _MODE_DEFAULTS.get(mode, _MODE_DEFAULTS["balanced"])
-        eff_depth = preset["depth"] if depth is None else depth
-        eff_max_papers = max(1, min(100, int(max_papers or preset["max_papers"])))
-        eff_max_edges = max(0, min(300, int(max_edges or preset["max_edges"])))
+        eff_depth = preset["depth"] if depth is None else max(0, min(4, int(depth)))
+        eff_max_papers = max(1, min(100, preset["max_papers"] if max_papers is None else int(max_papers)))
+        eff_max_edges = max(0, min(300, preset["max_edges"] if max_edges is None else int(max_edges)))
 
         # Fast path (~120-280ms vs ~7,200ms on /v1/evidence/context): use indexed /query subgraph + local hydration
-        search_focus = f"{query} {method}".strip() if method and method.lower() not in query.lower() else query
-        oversample = min(80, max(eff_max_papers + 8, int(eff_max_papers * 1.4)))
-        try:
-            sg = self._fast_sharded_subgraph(search_focus, target_nodes=oversample, depth=eff_depth)
-            return self._pack_from_hosted_subgraph(
-                query=query,
-                sg=sg,
-                mode=mode,
-                depth=eff_depth,
-                max_papers=eff_max_papers,
-                max_edges=eff_max_edges,
-                year_from=year_from,
-                year_to=year_to,
-                edge_type=edge_type,
-                method=method,
-                include_prompt_context=include_prompt_context,
-            )
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code not in {404, 405, 422}:
-                raise
+        if engine != "native":
+            search_focus = f"{query} {method}".strip() if method and method.lower() not in query.lower() else query
+            oversample = min(80, max(eff_max_papers + 8, int(eff_max_papers * 1.4)))
+            try:
+                sg = self._fast_sharded_subgraph(search_focus, target_nodes=oversample, depth=eff_depth)
+                return self._pack_from_hosted_subgraph(
+                    query=query,
+                    sg=sg,
+                    mode=mode,
+                    depth=eff_depth,
+                    max_papers=eff_max_papers,
+                    max_edges=eff_max_edges,
+                    year_from=year_from,
+                    year_to=year_to,
+                    edge_type=edge_type,
+                    method=method,
+                    include_prompt_context=include_prompt_context,
+                    engine="fast",
+                )
+            except httpx.HTTPStatusError as exc:
+                if engine == "fast" or exc.response.status_code not in {404, 405, 422}:
+                    raise
 
         # Fallback for custom deployments exposing only /v1/evidence/context or /assist/context
         payload: dict[str, Any] = {
@@ -652,6 +714,7 @@ class InternAtlasClient:
         edge_type: str | None,
         method: str | None,
         include_prompt_context: bool,
+        engine: str = "fast",
     ) -> dict[str, Any]:
         papers_map: dict[str, dict[str, Any]] = sg.get("papers") or {}
         edges_all: list[dict[str, Any]] = sg.get("edges") or []
@@ -680,20 +743,12 @@ class InternAtlasClient:
             and e["target_paper_id"] in filtered_ids
             and (not et_lc or str(e.get("edge_type") or "").lower() == et_lc)
         ]
-        # Prioritize substantive lineage edges (improves/extends/replaces/adapts) ahead of baseline 'compares' cobwebs
-        _LINEAGE_PRIORITY = {
-            "improves": 3,
-            "extends": 3,
-            "replaces": 3,
-            "adapts": 3,
-            "combines": 2,
-            "uses_component": 2,
-            "compares": 0,
-        }
         cand_edges.sort(
             key=lambda e: (
                 _LINEAGE_PRIORITY.get(str(e.get("edge_type") or "").lower(), 1),
                 float(e.get("confidence") or 0.0),
+                e["source_paper_id"],
+                e["target_paper_id"],
             ),
             reverse=True,
         )
@@ -715,7 +770,7 @@ class InternAtlasClient:
 
         scored_ids: list[tuple[float, str]] = []
         seed_ids: set[str] = set()
-        for pid in filtered_ids:
+        for pid in sorted(filtered_ids):
             p = papers_map[pid]
             hay = f"{p.get('title') or ''} {' '.join(m.get('canonical_name', '') for m in (p.get('methods') or []))}".lower()
             hits = sum(1 for t in q_terms if t in hay)
@@ -732,7 +787,8 @@ class InternAtlasClient:
             )
             scored_ids.append((score, pid))
 
-        scored_ids.sort(key=lambda item: item[0], reverse=True)
+        # Deterministic tie-breaking independent of Python hash seed
+        scored_ids.sort(key=lambda item: (-item[0], item[1]))
         kept_ids = {pid for _, pid in scored_ids[:max_papers]}
 
         raw_kept_edges = [
@@ -805,9 +861,10 @@ class InternAtlasClient:
         ]
         prompt_ctx = _assemble_prompt_context(query, papers_list, kept_edges) if include_prompt_context else ""
 
-        return {
+        out_pack: dict[str, Any] = {
             "query": query,
             "source": "hosted",
+            "status": "partial" if sg.get("_partial") else "ok",
             "papers": papers_list,
             "method_edges": kept_edges,
             "bottlenecks": bottlenecks,
@@ -822,7 +879,10 @@ class InternAtlasClient:
             },
             "parameters": {
                 "mode": mode,
+                "engine": engine,
                 "depth": depth,
+                "requested_depth": depth,
+                "actual_depth": sg.get("_actual_depth"),
                 "max_papers": max_papers,
                 "max_edges": max_edges,
                 "year_from": year_from,
@@ -831,6 +891,9 @@ class InternAtlasClient:
                 "method": method,
             },
         }
+        if sg.get("_warnings"):
+            out_pack["warnings"] = list(sg["_warnings"])
+        return out_pack
 
     @staticmethod
     def _normalize_legacy_evidence_response(
@@ -849,37 +912,45 @@ class InternAtlasClient:
         for p in papers_list:
             p.setdefault("evidence_role", "seed")
         edges_list = hydrated.get("edges") or []
+        bottlenecks = [
+            {"source_paper_id": e["source_paper_id"], "target_paper_id": e["target_paper_id"], "bottleneck": e["bottleneck"]}
+            for e in edges_list
+            if e.get("bottleneck")
+        ]
+        mechanisms = [
+            {"source_paper_id": e["source_paper_id"], "target_paper_id": e["target_paper_id"], "mechanism": e["mechanism"]}
+            for e in edges_list
+            if e.get("mechanism")
+        ]
+        timeline = sorted(
+            [
+                {
+                    "year": p.get("year"),
+                    "paper_id": p["paper_id"],
+                    "title": p.get("title") or p["paper_id"],
+                    "evidence_role": p.get("evidence_role", "seed"),
+                    "methods": [m.get("canonical_name") for m in (p.get("methods") or []) if m.get("canonical_name")],
+                }
+                for p in papers_list
+            ],
+            key=lambda x: (x.get("year") or 9999, str(x.get("title") or "")),
+        )
         out = dict(raw)
         out.setdefault("query", query)
         out["source"] = "hosted"
+        out.setdefault("status", "ok")
         out["papers"] = papers_list
         out["method_edges"] = edges_list
-        out.setdefault(
-            "timeline",
-            sorted(
-                [
-                    {
-                        "year": p.get("year"),
-                        "paper_id": p["paper_id"],
-                        "title": p.get("title") or p["paper_id"],
-                        "evidence_role": p.get("evidence_role", "seed"),
-                        "methods": [m.get("canonical_name") for m in (p.get("methods") or []) if m.get("canonical_name")],
-                    }
-                    for p in papers_list
-                ],
-                key=lambda x: (x.get("year") or 9999, str(x.get("title") or "")),
-            ),
-        )
-        out.setdefault(
-            "counts",
-            {
-                "papers": len(papers_list),
-                "method_edges": len(edges_list),
-                "bottlenecks": sum(1 for e in edges_list if e.get("bottleneck")),
-                "mechanisms": sum(1 for e in edges_list if e.get("mechanism")),
-            },
-        )
-        out.setdefault("parameters", params)
+        out["bottlenecks"] = bottlenecks
+        out["mechanisms"] = mechanisms
+        out["timeline"] = timeline
+        out["counts"] = {
+            "papers": len(papers_list),
+            "method_edges": len(edges_list),
+            "bottlenecks": len(bottlenecks),
+            "mechanisms": len(mechanisms),
+        }
+        out.setdefault("parameters", {**params, "engine": "native"})
         return out
 
     def search_methods(self, q: str, *, limit: int = 50, offset: int = 0) -> list[dict[str, Any]]:
@@ -913,15 +984,15 @@ class InternAtlasClient:
         return self._get("/edges", params=params)  # type: ignore[return-value]
 
     def paper_neighborhood(self, paper_id: str, *, depth: int = 1, limit: int = 100) -> dict[str, Any]:
-        raw = self._get(f"/papers/{paper_id}/neighborhood", params={"depth": str(depth), "limit": str(limit)})
+        raw = self._get(f"/papers/{quote(paper_id, safe='')}/neighborhood", params={"depth": str(depth), "limit": str(limit)})
         return hydrate_hosted_subgraph(raw)  # type: ignore[arg-type]
 
     def paper_branch(self, paper_id: str, *, depth: int = 2, limit: int = 100) -> dict[str, Any]:
-        raw = self._get(f"/papers/{paper_id}/branch", params={"depth": str(depth), "limit": str(limit)})
+        raw = self._get(f"/papers/{quote(paper_id, safe='')}/branch", params={"depth": str(depth), "limit": str(limit)})
         return hydrate_hosted_subgraph(raw)  # type: ignore[arg-type]
 
     def paper_ancestry(self, paper_id: str, *, depth: int = 2, limit: int = 100) -> dict[str, Any]:
-        raw = self._get(f"/papers/{paper_id}/ancestry", params={"depth": str(depth), "limit": str(limit)})
+        raw = self._get(f"/papers/{quote(paper_id, safe='')}/ancestry", params={"depth": str(depth), "limit": str(limit)})
         return hydrate_hosted_subgraph(raw)  # type: ignore[arg-type]
 
     def find_path(

@@ -487,7 +487,7 @@ Response item:
 GET /api/papers/search
 ```
 
-Searches paper `title` and `abstract` using SQLite `LIKE`.
+Searches paper `title`, `abstract`, and extracted methods using SQLite FTS5 (`papers_fts`) with a bounded SQL `LIKE` fallback when FTS5 is absent or returns zero hits.
 
 Query parameters:
 

@@ -18,10 +18,11 @@ dist/
 *.sqlite
 *.sqlite3
 *.jsonl
+!examples/*.jsonl
 
 outputs/
 .atlas_cache/
-data/
+/data/
 papers/
 
 .DS_Store

@@ -1,0 +1,154 @@
+{
+  "atlas_id": "world_models_2026",
+  "title": "Video & Interactive World Models (2024–2026)",
+  "question": "How are video generators evolving from passive spacetime diffusion into action-conditioned, real-time interactive world simulators?",
+  "recipe": {
+    "topic": "interactive video world models action-conditioned diffusion",
+    "seeds": ["2212.09748", "2408.14837", "2503.20314"],
+    "refresh_cadence": "weekly",
+    "snapshot_date": "2026-04-01"
+  },
+  "papers": [
+    {
+      "paper_id": "peebles_2023_dit",
+      "title": "Scalable Diffusion Models with Transformers",
+      "year": 2023,
+      "venue": "ICCV",
+      "authors": ["William Peebles", "Saining Xie"],
+      "abstract": "Replaces U-Net backbones in latent diffusion models with scalable Diffusion Transformers (DiT) operating on latent patches.",
+      "methods": [{"name": "DiT", "relationship": "introduces", "confidence": 0.99}]
+    },
+    {
+      "paper_id": "valevski_2024_gamengen",
+      "title": "Diffusion Models Are Real-Time Game Engines",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Dani Valevski", "Yaniv Leviathan", "Moab Arar", "Shlomi Fruchter"],
+      "abstract": "GameNGen trains an action-conditioned autoregressive diffusion model on RL agent trajectories to simulate playable DOOM interactively at 20 FPS.",
+      "methods": [
+        {"name": "GameNGen", "relationship": "introduces", "confidence": 0.99},
+        {"name": "DiT", "relationship": "adapts", "confidence": 0.91}
+      ]
+    },
+    {
+      "paper_id": "bruce_2024_genie",
+      "title": "Genie: Generative Interactive Environments",
+      "year": 2024,
+      "venue": "ICML",
+      "authors": ["Jake Bruce", "Michael Dennis", "Ashley Edwards", "Jack Parker-Holder", "Yuge Shi", "Edward Hughes", "Tim Rocktäschel"],
+      "abstract": "Learns unsupervised latent actions from unlabeled Internet videos to generate frame-by-frame controllable interactive 2D environments.",
+      "methods": [
+        {"name": "Genie Latent Action Model", "relationship": "introduces", "confidence": 0.99},
+        {"name": "DiT", "relationship": "extends", "confidence": 0.92}
+      ]
+    },
+    {
+      "paper_id": "wan_2025_wan21",
+      "title": "Wan: Open and Advanced Large-Scale Video Generative Models",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["Wan Team"],
+      "abstract": "Combines a causal 3D spatiotemporal VAE with flow-matching DiT scaling to produce high-fidelity open-weights video generation.",
+      "methods": [
+        {"name": "Wan2.1", "relationship": "introduces", "confidence": 0.99},
+        {"name": "DiT", "relationship": "improves", "confidence": 0.97}
+      ]
+    },
+    {
+      "paper_id": "he_2025_matrixgame",
+      "title": "Matrix-Game 2.0: An Open-Source, Real-Time, and Streaming Interactive World Model",
+      "year": 2025,
+      "venue": "arXiv",
+      "external_ids": {"arxiv": "2508.13009"},
+      "authors": ["Xianglong He", "Chunli Peng", "Zexiang Liu", "Boyang Wang", "Yifan Zhang", "Qi Cui", "Fei Kang", "Yang Liu", "Yahui Zhou"],
+      "abstract": "Distills bidirectional video diffusion into a causal streaming few-step autoregressive world model conditioned on keyboard/mouse actions at 25 FPS.",
+      "methods": [
+        {"name": "Matrix-Game 2.0", "relationship": "introduces", "confidence": 0.99},
+        {"name": "Wan2.1", "relationship": "adapts", "confidence": 0.95},
+        {"name": "GameNGen", "relationship": "improves", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "ye_2026_dreamzero",
+      "title": "World Action Models are Zero-shot Policies",
+      "year": 2026,
+      "venue": "arXiv",
+      "external_ids": {"arxiv": "2602.15922"},
+      "authors": ["Seonghyeon Ye", "Yunhao Ge", "Kaiyuan Zheng", "Shenyuan Gao", "Sihyun Yu", "Yuke Zhu", "Linxi Fan", "Joel Jang"],
+      "abstract": "DreamZero introduces a World Action Model built on a pretrained video diffusion backbone that jointly predicts future video and continuous robot actions for zero-shot cross-embodiment generalization.",
+      "methods": [
+        {"name": "DreamZero", "relationship": "introduces", "confidence": 0.99},
+        {"name": "Matrix-Game 2.0", "relationship": "extends", "confidence": 0.93},
+        {"name": "Genie Latent Action Model", "relationship": "extends", "confidence": 0.91}
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "wan_2025_wan21",
+      "target_id": "peebles_2023_dit",
+      "edge_type": "improves",
+      "bottleneck": "2D latent DiT lacks temporal compression and stable long-horizon motion synthesis for video.",
+      "mechanism": "Pairs a causal 3D spatiotemporal VAE with flow-matching DiT architecture scaled across video corpora.",
+      "tradeoff": "Bidirectional multi-step denoising prevents real-time interactive frame-by-frame control.",
+      "dimension": "spatiotemporal_scaling",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "valevski_2024_gamengen",
+      "target_id": "peebles_2023_dit",
+      "edge_type": "adapts",
+      "bottleneck": "Standard diffusion generates fixed passive clips without interactive action conditioning or real-time frame rates.",
+      "mechanism": "Conditions autoregressive frame diffusion on discrete player actions with noise augmentation to stabilize long rollouts.",
+      "tradeoff": "Locked to a single game environment with short ~3-second memory horizon before world state drifts.",
+      "dimension": "interactive_simulation",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "bruce_2024_genie",
+      "target_id": "peebles_2023_dit",
+      "edge_type": "extends",
+      "bottleneck": "Training interactive world models typically requires explicit ground-truth action labels unavailable in web videos.",
+      "mechanism": "Learns discrete latent actions unsupervised via a spatiotemporal tokenizer + dynamics transformer.",
+      "tradeoff": "Latent action semantics do not map directly to physical motor controls without downstream grounding.",
+      "dimension": "unsupervised_control",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "he_2025_matrixgame",
+      "target_id": "wan_2025_wan21",
+      "edge_type": "adapts",
+      "bottleneck": "Bidirectional flow-matching video models cannot stream interactive frames conditioned on live user input.",
+      "mechanism": "Distills Wan-style video backbones into a causal few-step streaming model with KV-cached action injection at 25 FPS.",
+      "tradeoff": "Long-horizon 3D spatial consistency still degrades when revisiting previously seen locations.",
+      "dimension": "streaming_latency",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "he_2025_matrixgame",
+      "target_id": "valevski_2024_gamengen",
+      "edge_type": "improves",
+      "bottleneck": "GameNGen overfits to one 2D/pseudo-3D game engine and drifts after a few seconds of rollout.",
+      "mechanism": "Scales causal streaming diffusion with pretrained open-world video priors and long-context KV caching.",
+      "tradeoff": "Substantially higher training data curation and distillation compute cost.",
+      "dimension": "generalization_horizon",
+      "confidence": 0.94,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "ye_2026_dreamzero",
+      "target_id": "he_2025_matrixgame",
+      "edge_type": "extends",
+      "bottleneck": "Action-conditioned video simulators predict pixels for human players but do not output closed-loop physical control policies.",
+      "mechanism": "Jointly models future video dynamics and continuous embodied actions in one causal world-action transformer.",
+      "tradeoff": "High inference latency and tight coupling between visual prediction errors and low-level control stability.",
+      "dimension": "embodied_control",
+      "confidence": 0.93,
+      "provenance": "curated"
+    }
+  ]
+}

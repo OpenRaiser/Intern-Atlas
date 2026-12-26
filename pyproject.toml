@@ -4,27 +4,46 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "intern-atlas"
-version = "0.1.0"
-description = "Build local methodology-evolution graphs from papers and query Intern Atlas APIs."
+version = "0.2.0"
+description = "Verifiable methodology-evolution evidence infrastructure for researchers and AI agents."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "OpenRaiser" }]
-keywords = ["research", "papers", "knowledge-graph", "methodology", "llm"]
+keywords = ["research", "papers", "knowledge-graph", "methodology", "llm", "mcp"]
 dependencies = [
   "httpx>=0.27,<1",
-  "fastapi>=0.115,<1",
-  "uvicorn[standard]>=0.30,<1",
-  "PyMuPDF>=1.24,<1.25",
-  "markdown>=3.5,<4",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+pdf = [
+  "PyMuPDF>=1.24",
+]
+server = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "markdown>=3.5,<4",
+]
+all = [
+  "PyMuPDF>=1.24",
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "markdown>=3.5,<4",
+]
+dev = [
+  "pytest>=8",
+  "PyMuPDF>=1.24",
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "markdown>=3.5,<4",
+]
 
 [project.scripts]
 intern-atlas = "intern_atlas.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+intern_atlas = ["data/*"]
 

@@ -4,11 +4,13 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 import hashlib
 import html as html_lib
+import ipaddress
 import json
 import mimetypes
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
 import subprocess
 import threading
@@ -31,6 +33,7 @@ from .evidence import (
     subgraph,
 )
 from .remote import DEFAULT_HOSTED_BASE_URL, InternAtlasClient, normalize_hosted_base_url
+from .research import atlas_landscape, export_paper_pack, frontier_gaps, prior_art_radar
 from .ui import INDEX_HTML
 
 _REAL_REMOTE_CLIENT_CLS = InternAtlasClient
@@ -263,6 +266,10 @@ def _wrap_doc_page(title: str, body_html: str, *, active: str) -> str:
     }}
     .doc-shell ul, .doc-shell ol {{ padding-left: 22px; margin: 0 0 16px; }}
     .doc-shell li {{ margin: 6px 0; }}
+    .topbar-docs {{
+      display: inline-flex;
+      gap: 14px;
+    }}
     @media (max-width: 720px) {{
       .topbar {{ padding: 0 14px; gap: 10px; }}
       .topbar-docs {{ display: none; }}
@@ -276,7 +283,7 @@ def _wrap_doc_page(title: str, body_html: str, *, active: str) -> str:
     <div class="topbar-left">
       <a class="wordmark" href="/">Intern Atlas</a>
       <a class="workspace-link" href="/">← Workspace</a>
-      <span class="topbar-docs" style="display:inline-flex;gap:14px">{nav_html}</span>
+      <span class="topbar-docs">{nav_html}</span>
     </div>
     <div class="topbar-right">
       <a class="nav-link" href="{other_lang_href}">{other_lang_label}</a>
@@ -299,12 +306,11 @@ def create_app(db_path: str | Path):
     local_state = threading.local()
     conn_lock = threading.Lock()
     opened_conns: list[sqlite3.Connection] = []
-    stats_lock = threading.Lock()
-    stats_cache: dict[str, Any] = {"version": None, "data": None}
 
-    # Persistent hosted HTTP keep-alive client pool + L1 memory LRU + L2 SQLite TTL cache
+    # Bounded LRU hosted HTTP keep-alive client pool + L1 memory LRU + L2 SQLite TTL cache
     remote_pool_lock = threading.Lock()
-    remote_clients: dict[tuple[str | None, str | None], Any] = {}
+    remote_clients: OrderedDict[tuple[str, str], Any] = OrderedDict()
+    MAX_REMOTE_CLIENTS = 16
     remote_mem_lock = threading.Lock()
     remote_mem_cache: OrderedDict[str, tuple[float, Any]] = OrderedDict()
     remote_inflight_lock = threading.Lock()
@@ -398,15 +404,15 @@ def create_app(db_path: str | Path):
         return c
 
     def get_cached_stats() -> dict[str, Any]:
+        # SQLite PRAGMA data_version is only comparable within the SAME connection,
+        # so cache per-connection on thread-local state rather than comparing across threads.
         c = get_conn()
         version = c.execute("PRAGMA data_version").fetchone()[0]
-        with stats_lock:
-            if stats_cache["data"] is not None and stats_cache["version"] == version:
-                return dict(stats_cache["data"])
+        if getattr(local_state, "stats_version", None) == version and getattr(local_state, "stats_data", None) is not None:
+            return dict(local_state.stats_data)
         fresh = graph_stats_detailed(c)
-        with stats_lock:
-            stats_cache["version"] = version
-            stats_cache["data"] = fresh
+        local_state.stats_version = version
+        local_state.stats_data = fresh
         return dict(fresh)
 
     # Validate database eagerly on app creation
@@ -544,9 +550,56 @@ def create_app(db_path: str | Path):
     class RemotePrewarmRequest(RemoteConfigRequest):
         queries: list[str] = Field(default_factory=list, max_length=10)
 
+    class RadarRequest(BaseModel):
+        idea: str = Field(..., min_length=1, max_length=4000)
+        top_k: int = Field(8, ge=1, le=20)
+        slots: dict[str, list[str]] | None = None
+        papers: list[dict[str, Any]] | dict[str, dict[str, Any]] | None = None
+        edges: list[dict[str, Any]] | None = None
+
+    class GapsRequest(BaseModel):
+        max_gaps: int = Field(8, ge=1, le=20)
+        papers: list[dict[str, Any]] | dict[str, dict[str, Any]] | None = None
+        edges: list[dict[str, Any]] | None = None
+
+    class PackRequest(BaseModel):
+        topic: str = Field("", max_length=300)
+        paper_ids: list[str] | None = None
+        papers: list[dict[str, Any]] | dict[str, dict[str, Any]] | None = None
+        edges: list[dict[str, Any]] | None = None
+
+    class LandscapeRequest(BaseModel):
+        topic: str = Field("", max_length=300)
+        papers: list[dict[str, Any]] | dict[str, dict[str, Any]] | None = None
+        edges: list[dict[str, Any]] | None = None
+
     def _same_origin(url_a: str, url_b: str) -> bool:
         pa, pb = urlparse(url_a), urlparse(url_b)
         return pa.scheme == pb.scheme and pa.netloc.lower() == pb.netloc.lower()
+
+    def _validate_remote_target(norm_target: str) -> None:
+        parsed = urlparse(norm_target)
+        host = (parsed.hostname or "").lower()
+        if not host:
+            raise HTTPException(status_code=400, detail="invalid remote base_url host")
+        allowed_env = os.getenv("INTERN_ATLAS_ALLOWED_REMOTE_HOSTS", "").strip()
+        if allowed_env:
+            allowed = {h.strip().lower() for h in allowed_env.split(",") if h.strip()}
+            if host not in allowed:
+                raise HTTPException(status_code=403, detail=f"remote host {host!r} is not in INTERN_ATLAS_ALLOWED_REMOTE_HOSTS")
+        if os.getenv("INTERN_ATLAS_PUBLIC_MODE", "").strip().lower() in {"1", "true", "yes"}:
+            if parsed.scheme != "https":
+                raise HTTPException(status_code=403, detail="INTERN_ATLAS_PUBLIC_MODE requires https:// remote targets")
+            try:
+                infos = socket.getaddrinfo(host, parsed.port or 443, proto=socket.IPPROTO_TCP)
+                for info in infos:
+                    ip = ipaddress.ip_address(info[4][0])
+                    if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                        raise HTTPException(status_code=403, detail="private or loopback remote hosts are blocked in public mode")
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(status_code=400, detail=f"unable to resolve remote host {host!r}")
 
     def _resolve_remote_credentials(req: RemoteConfigRequest) -> tuple[str | None, str | None, str]:
         base_url = (req.base_url or "").strip() or None
@@ -559,6 +612,7 @@ def create_app(db_path: str | Path):
         if base_url and api_key is None and not _same_origin(base_url, configured_default):
             api_key = ""
         norm_target = normalize_hosted_base_url(base_url) if base_url else configured_default
+        _validate_remote_target(norm_target)
         return base_url, api_key, norm_target
 
     def call_remote(
@@ -613,16 +667,28 @@ def create_app(db_path: str | Path):
                 if hit:
                     return cached_val
 
-        pool_key = (norm_target, api_key)
+        key_fp = hashlib.sha256((api_key or "").encode("utf-8")).hexdigest()[:16]
+        pool_key = (norm_target, key_fp)
+        evicted_client = None
         with remote_pool_lock:
             client = remote_clients.get(pool_key)
-            if client is None:
+            if client is not None:
+                remote_clients.move_to_end(pool_key)
+            else:
                 client = InternAtlasClient(base_url, api_key=api_key)
                 remote_clients[pool_key] = client
+                if len(remote_clients) > MAX_REMOTE_CLIENTS:
+                    _, evicted_client = remote_clients.popitem(last=False)
+        if evicted_client is not None:
+            try:
+                evicted_client.close()
+            except Exception:
+                pass
 
         try:
             result = fn(client)
-            if cache_key is not None:
+            is_partial = isinstance(result, dict) and result.get("status") == "partial"
+            if cache_key is not None and not is_partial:
                 _remote_cache_set(cache_key, result, mem_ttl=mem_ttl, disk_ttl=disk_ttl)
             return result
         except httpx.HTTPStatusError as exc:
@@ -1064,9 +1130,10 @@ def create_app(db_path: str | Path):
         from_id: str = Query(..., min_length=1, max_length=200),
         to_id: str = Query(..., min_length=1, max_length=200),
         direction: str = Query("both", pattern="^(evolution|ancestry|both)$"),
+        mode: str = Query("bridge", pattern="^(bridge|lineage)$"),
         max_depth: int = Query(8, ge=1, le=12),
     ) -> list[dict[str, Any]]:
-        return find_evolution_path(get_conn(), from_id, to_id, direction=direction, max_depth=max_depth)
+        return find_evolution_path(get_conn(), from_id, to_id, direction=direction, max_depth=max_depth, mode=mode)
 
     @app.get("/api/v1/papers/search")
     def v1_search_papers(
@@ -1078,6 +1145,115 @@ def create_app(db_path: str | Path):
     @app.get("/api/v1/llm/tools")
     def llm_tools() -> dict[str, Any]:
         return llm_tool_manifest()
+
+    @app.post("/api/v1/research/radar")
+    def research_radar(req: RadarRequest) -> dict[str, Any]:
+        return prior_art_radar(
+            None if req.papers is not None else get_conn(),
+            idea=req.idea,
+            papers=req.papers,
+            edges=req.edges,
+            slots_override=req.slots,
+            top_k=req.top_k,
+        )
+
+    @app.post("/api/v1/research/gaps")
+    def research_gaps(req: GapsRequest) -> dict[str, Any]:
+        return frontier_gaps(
+            None if req.papers is not None else get_conn(),
+            papers=req.papers,
+            edges=req.edges,
+            max_gaps=req.max_gaps,
+        )
+
+    @app.post("/api/v1/research/pack")
+    def research_pack(req: PackRequest) -> dict[str, Any]:
+        return export_paper_pack(
+            None if req.papers is not None else get_conn(),
+            topic=req.topic,
+            paper_ids=req.paper_ids,
+            papers=req.papers,
+            edges=req.edges,
+        )
+
+    @app.post("/api/v1/research/landscape")
+    def research_landscape(req: LandscapeRequest) -> dict[str, Any]:
+        return atlas_landscape(
+            None if req.papers is not None else get_conn(),
+            topic=req.topic,
+            papers=req.papers,
+            edges=req.edges,
+        )
+
+    @app.get("/api/v1/atlases")
+    def list_frontier_atlases() -> list[dict[str, Any]]:
+        atlases_dir = REPO_ROOT / "examples" / "atlases"
+        out: list[dict[str, Any]] = []
+        if atlases_dir.is_dir():
+            for fp in sorted(atlases_dir.glob("*.json")):
+                try:
+                    data = json.loads(fp.read_text(encoding="utf-8"))
+                    out.append(
+                        {
+                            "atlas_id": data.get("atlas_id") or fp.stem,
+                            "file": fp.stem,
+                            "title": data.get("title") or fp.stem,
+                            "question": data.get("question") or "",
+                            "papers": len(data.get("papers") or []),
+                            "edges": len(data.get("edges") or []),
+                            "snapshot_date": (data.get("recipe") or {}).get("snapshot_date", ""),
+                        }
+                    )
+                except Exception:
+                    continue
+        return out
+
+    @app.get("/api/v1/atlases/{atlas_id}")
+    def get_frontier_atlas(atlas_id: str) -> dict[str, Any]:
+        atlases_dir = (REPO_ROOT / "examples" / "atlases").resolve()
+        safe = re.sub(r"[^a-zA-Z0-9_-]+", "", atlas_id)
+        for fp in sorted(atlases_dir.glob("*.json")):
+            data = json.loads(fp.read_text(encoding="utf-8"))
+            if fp.stem == safe or data.get("atlas_id") == safe:
+                papers_out = []
+                for idx, p in enumerate(data.get("papers") or []):
+                    pc = dict(p)
+                    pc.setdefault("evidence_role", "seed" if idx < 3 else "neighbor")
+                    pc["methods"] = [
+                        {
+                            "canonical_name": m["name"] if isinstance(m, dict) else str(m),
+                            "relationship": (m.get("relationship") if isinstance(m, dict) else "introduces") or "uses",
+                            "description": (m.get("description") if isinstance(m, dict) else "") or "",
+                        }
+                        for m in (p.get("methods") or [])
+                    ]
+                    papers_out.append(pc)
+                edges_out = [
+                    {
+                        "source_paper_id": e["source_id"],
+                        "target_paper_id": e["target_id"],
+                        "edge_type": e.get("edge_type", "extends"),
+                        "bottleneck": e.get("bottleneck", ""),
+                        "mechanism": e.get("mechanism", ""),
+                        "tradeoff": e.get("tradeoff", ""),
+                        "dimension": e.get("dimension", ""),
+                        "confidence": e.get("confidence", 0.9),
+                        "provenance": e.get("provenance", "curated"),
+                    }
+                    for e in (data.get("edges") or [])
+                ]
+                return {
+                    "atlas_id": data.get("atlas_id") or fp.stem,
+                    "title": data.get("title") or fp.stem,
+                    "question": data.get("question") or "",
+                    "query": data.get("title") or fp.stem,
+                    "source": "atlas",
+                    "papers": papers_out,
+                    "method_edges": edges_out,
+                    "counts": {"papers": len(papers_out), "method_edges": len(edges_out)},
+                    "parameters": {"mode": "curated_atlas"},
+                }
+        raise HTTPException(status_code=404, detail="atlas not found")
 
     @app.post("/api/v1/remote/health")
     def remote_health(req: RemoteConfigRequest) -> dict[str, Any]:

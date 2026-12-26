@@ -1,0 +1,165 @@
+{
+  "atlas_id": "agentic_coding_2026",
+  "title": "Agentic Coding & Software Engineering Agents (2024–2026)",
+  "question": "Does coding-agent capability come from custom ACIs, generalist code-action platforms, deterministic pipelines, or scalable environment trajectory synthesis?",
+  "recipe": {
+    "topic": "SWE-agent agentic coding SWE-bench trajectory synthesis",
+    "seeds": ["2405.15793", "2407.01489", "2504.21798", "2504.07164"],
+    "refresh_cadence": "weekly",
+    "snapshot_date": "2026-04-01"
+  },
+  "papers": [
+    {
+      "paper_id": "yao_2023_react",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "year": 2023,
+      "venue": "ICLR",
+      "authors": ["Shunyu Yao", "Jeffrey Zhao", "Dian Yu", "Nan Du", "Izhak Shafran", "Karthik Narasimhan", "Yuan Cao"],
+      "abstract": "Interleaves verbal reasoning traces with external tool actions so language models can ground plans in environment observations.",
+      "methods": [{"name": "ReAct", "relationship": "introduces", "confidence": 0.99}]
+    },
+    {
+      "paper_id": "yang_2024_sweagent",
+      "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+      "year": 2024,
+      "venue": "NeurIPS",
+      "authors": ["John Yang", "Carlos E. Jimenez", "Alexander Wettig", "Kilian Lieret", "Shunyu Yao", "Karthik Narasimhan", "Ofir Press"],
+      "abstract": "Designs a dedicated Agent-Computer Interface (ACI) with windowed file viewers, lint-checked edits, and repo search commands for autonomous GitHub issue resolution.",
+      "methods": [
+        {"name": "SWE-agent ACI", "relationship": "introduces", "confidence": 0.99},
+        {"name": "ReAct", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "wang_2024_codeact",
+      "title": "Executable Code Actions Elicit Better LLM Agents",
+      "year": 2024,
+      "venue": "ICML",
+      "authors": ["Xingyao Wang", "Yangyi Chen", "Lifan Yuan", "Yizhe Zhang", "Yunzhu Li", "Hao Peng", "Heng Ji"],
+      "abstract": "CodeAct consolidates multi-tool agent actions into unified executable Python code blocks, enabling control flow, composition, and multi-turn debugging.",
+      "methods": [
+        {"name": "CodeAct", "relationship": "introduces", "confidence": 0.99},
+        {"name": "ReAct", "relationship": "replaces", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "xia_2024_agentless",
+      "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Chunqiu Steven Xia", "Yinlin Deng", "Soren Dunn", "Lingming Zhang"],
+      "abstract": "Replaces autonomous multi-turn tool loops with a deterministic 3-phase hierarchical localization, patch repair, and regression-test validation pipeline.",
+      "methods": [
+        {"name": "Agentless", "relationship": "introduces", "confidence": 0.99},
+        {"name": "SWE-agent ACI", "relationship": "compares", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "yang_2025_swesmith",
+      "title": "SWE-smith: Scaling Data for Software Engineering Agents",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["John Yang", "Kilian Lieret", "Carlos E. Jimenez", "Alexander Wettig", "Kabir Khandpur", "Yanzhe Zhang", "Binyuan Hui", "Ofir Press", "Ludwig Schmidt", "Diyi Yang"],
+      "abstract": "Synthesizes 50,000+ executable software engineering task instances automatically by injecting bugs into real repositories inside containerized Docker environments.",
+      "methods": [
+        {"name": "SWE-smith", "relationship": "introduces", "confidence": 0.99},
+        {"name": "SWE-agent ACI", "relationship": "extends", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "jain_2025_r2egym",
+      "title": "R2E-Gym: Procedural Environments and Hybrid Verifiers for Scaling Open-Weights SWE Agents",
+      "year": 2025,
+      "venue": "arXiv",
+      "external_ids": {"arxiv": "2504.07164"},
+      "authors": ["Naman Jain", "Jaskirat Singh", "Manish Shetty", "Liang Zheng", "Koushik Sen", "Ion Stoica"],
+      "abstract": "Builds scalable commit-derived executable environments combined with hybrid execution + execution-free trajectory verifiers for test-time scaling of SWE agents.",
+      "methods": [
+        {"name": "R2E-Gym", "relationship": "introduces", "confidence": 0.99},
+        {"name": "SWE-smith", "relationship": "improves", "confidence": 0.94}
+      ]
+    },
+    {
+      "paper_id": "wang_2025_openhands",
+      "title": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents",
+      "year": 2025,
+      "venue": "ICLR",
+      "external_ids": {"arxiv": "2407.16741"},
+      "authors": ["Xingyao Wang", "Boxuan Li", "Yufan Song", "Frank F. Xu", "Xiangru Tang", "Mingchen Zhuge", "Jiayi Pan", "Graham Neubig"],
+      "abstract": "Unifies bash execution, code editing, web browsing, and event-stream runtime sandboxing into a generalist open platform for software engineering agents.",
+      "methods": [
+        {"name": "OpenHands", "relationship": "introduces", "confidence": 0.99},
+        {"name": "CodeAct", "relationship": "extends", "confidence": 0.96},
+        {"name": "SWE-agent ACI", "relationship": "extends", "confidence": 0.93}
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "yang_2024_sweagent",
+      "target_id": "yao_2023_react",
+      "edge_type": "extends",
+      "bottleneck": "Raw shell commands cause agents to make malformed edits and lose context across large repositories.",
+      "mechanism": "Introduces an ergonomic Agent-Computer Interface (ACI) with bounded file windows and lint-guarded patch editing.",
+      "tradeoff": "Tightly couples agent behavior to hand-engineered scaffold wrappers that are brittle across model upgrades.",
+      "dimension": "agent_interface",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "wang_2024_codeact",
+      "target_id": "yao_2023_react",
+      "edge_type": "replaces",
+      "bottleneck": "Fixed JSON/text tool schemas restrict multi-step composition, loops, and data inspection.",
+      "mechanism": "Unifies tool invocations into executable Python code actions with interactive interpreter feedback.",
+      "tradeoff": "Requires isolated sandbox execution and increases security/state-cleanup overhead.",
+      "dimension": "action_expressiveness",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "xia_2024_agentless",
+      "target_id": "yang_2024_sweagent",
+      "edge_type": "replaces",
+      "bottleneck": "Autonomous multi-turn agent loops incur high token cost and wander into dead-end repo explorations.",
+      "mechanism": "Replaces open-ended agent loops with a fixed 3-stage localize -> repair -> test pipeline.",
+      "tradeoff": "Cannot adaptively debug interactive environment failures or perform open-ended multi-file refactoring.",
+      "dimension": "scaffold_complexity",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "wang_2025_openhands",
+      "target_id": "wang_2024_codeact",
+      "edge_type": "extends",
+      "bottleneck": "Standalone CodeAct agents lack standardized containerized runtime isolation, event-stream orchestration, and multi-agent delegation for full software repositories.",
+      "mechanism": "Builds an event-stream sandbox platform combining CodeAct shell/Python execution, browser interaction, and modular agent runtimes.",
+      "tradeoff": "Higher container orchestration and runtime memory footprint compared to lightweight single-loop scaffolds.",
+      "dimension": "agent_platform_architecture",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "yang_2025_swesmith",
+      "target_id": "yang_2024_sweagent",
+      "edge_type": "extends",
+      "bottleneck": "Open-weights coding agents lag closed models due to scarcity of verifiable multi-turn repository bug-fix tasks.",
+      "mechanism": "Procedurally synthesizes 50k+ executable bug-fix instances inside containerized repo environments for agent training.",
+      "tradeoff": "Synthetic single-function bug injections may under-represent real multi-file architectural PRs.",
+      "dimension": "training_data_scale",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "jain_2025_r2egym",
+      "target_id": "yang_2025_swesmith",
+      "edge_type": "improves",
+      "bottleneck": "Purely synthetic bug injection lacks realistic commit distributions and test-time trajectory selection.",
+      "mechanism": "Constructs realistic commit-curated Docker environments plus hybrid execution and execution-free verifiers.",
+      "tradeoff": "Environment container build cost and verification latency remain high for large-scale online RL.",
+      "dimension": "environment_realism",
+      "confidence": 0.94,
+      "provenance": "curated"
+    }
+  ]
+}
