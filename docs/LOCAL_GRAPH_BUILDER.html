@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LOCAL_GRAPH_BUILDER.md · Intern Atlas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #ffffff;
+      --surface: #f6f7f9;
+      --ink: #19212a;
+      --ink-secondary: #485361;
+      --ink-muted: #5b6574;
+      --hairline: #e1e5eb;
+      --accent: #2455b8;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link:hover { text-decoration: underline; }
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.is-active { color: var(--ink); }
+    .doc-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    .doc-shell h1, .doc-shell h2, .doc-shell h3, .doc-shell h4 {
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.3;
+      scroll-margin-top: 72px;
+    }
+    .doc-shell h1 { font-size: 32px; margin: 0 0 16px; }
+    .doc-shell h2 {
+      font-size: 22px;
+      margin: 40px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell h3 { font-size: 17px; margin: 28px 0 10px; }
+    .doc-shell p { margin: 0 0 16px; color: var(--ink); }
+    .doc-shell a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(36, 85, 184, 0.35); }
+    .doc-shell a:hover { text-decoration-color: var(--accent); }
+    .doc-shell img { max-width: 100%; height: auto; }
+    .doc-shell hr { border: none; border-top: 1px solid var(--hairline); margin: 32px 0; }
+    .doc-shell pre {
+      margin: 16px 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .doc-shell code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      background: var(--surface);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .doc-shell pre code { background: transparent; padding: 0; font-size: 13px; }
+    .doc-shell table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .doc-shell th, .doc-shell td {
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell th { font-weight: 600; color: var(--ink-secondary); border-bottom-width: 1.5px; }
+    .doc-shell td > a > img {
+      display: block;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }
+    .doc-shell td > p { margin: 8px 0 4px; line-height: 1.5; }
+    .doc-shell sub { font-size: 12.5px; color: var(--ink-secondary); }
+    .doc-shell blockquote {
+      margin: 18px 0;
+      padding: 2px 0 2px 16px;
+      border-left: 3px solid var(--hairline);
+      color: var(--ink-secondary);
+    }
+    .doc-shell details {
+      margin: 16px 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .doc-shell ul, .doc-shell ol { padding-left: 22px; margin: 0 0 16px; }
+    .doc-shell li { margin: 6px 0; }
+    .topbar-docs {
+      display: inline-flex;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 14px; gap: 10px; }
+      .topbar-docs { display: none; }
+      .doc-shell { padding: 24px 16px 56px; }
+      .doc-shell table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="wordmark" href="../">Intern Atlas</a>
+      <a class="workspace-link" href="../">← Workspace</a>
+      <span class="topbar-docs"><a class="nav-link " href="../docs/API_USAGE.html">API Usage</a><a class="nav-link " href="../docs/LLM_TOOL_INTEGRATION.html">Agent Guide</a><a class="nav-link is-active" href="../docs/LOCAL_GRAPH_BUILDER.html">Builder Guide</a></span>
+    </div>
+    <div class="topbar-right">
+      <a class="nav-link" href="../readme/">简体中文</a>
+      <a class="nav-link" href="https://github.com/OpenRaiser/Intern-Atlas" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://intern-atlas.opendatalab.org.cn/api/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </header>
+  <article class="doc-shell"><h1 id="local-graph-builder">Local Graph Builder</h1>
+<p>The local builder turns a small paper collection into a method-evolution graph.
+It is meant for project-level exploration: papers from a reading list, a lab's
+PDF folder, or a survey bibliography.</p>
+<h2 id="quick-start">Quick Start</h2>
+<pre><code class="language-bash">intern-atlas build \
+  --input examples/papers.txt \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json
+</code></pre>
+<p>Use <code>--no-llm</code> to validate inputs without network calls:</p>
+<pre><code class="language-bash">intern-atlas build --input examples/papers.txt --out outputs/smoke.db --no-llm
+</code></pre>
+<h2 id="llm-configuration">LLM Configuration</h2>
+<pre><code class="language-bash">export INTERN_ATLAS_LLM_BASE_URL=&quot;https://your-openai-compatible-host/v1&quot;
+export INTERN_ATLAS_LLM_API_KEY=&quot;YOUR_API_KEY&quot;
+export INTERN_ATLAS_LLM_MODELS=&quot;model-a,model-b&quot;
+</code></pre>
+<p>Legacy <code>S4S_LLM_*</code> and <code>OPENAI_*</code> environment variables are also supported.</p>
+<p>The API must implement:</p>
+<pre><code class="language-text">POST /chat/completions
+</code></pre>
+<p>with an OpenAI-compatible request and response shape.</p>
+<h2 id="txt-format">TXT Format</h2>
+<p>Separate papers with a blank line:</p>
+<pre><code class="language-text">Title: FlashAttention: Fast and Memory-Efficient Exact Attention
+Year: 2022
+Abstract: Transformers are slow and memory-hungry on long sequences...
+
+Title: LoRA: Low-Rank Adaptation of Large Language Models
+Year: 2021
+Abstract: We propose low-rank adaptation for efficient fine-tuning...
+</code></pre>
+<h2 id="jsonl-format">JSONL Format</h2>
+<p>One paper per line:</p>
+<pre><code class="language-json">{&quot;paper_id&quot;:&quot;p1&quot;,&quot;title&quot;:&quot;FlashAttention&quot;,&quot;abstract&quot;:&quot;...&quot;,&quot;year&quot;:2022,&quot;authors&quot;:[&quot;Dao&quot;],&quot;venue&quot;:&quot;NeurIPS&quot;}
+{&quot;paper_id&quot;:&quot;p2&quot;,&quot;title&quot;:&quot;LoRA&quot;,&quot;abstract&quot;:&quot;...&quot;,&quot;year&quot;:2021,&quot;authors&quot;:[&quot;Hu&quot;],&quot;venue&quot;:&quot;ICLR&quot;}
+</code></pre>
+<h2 id="csv-format">CSV Format</h2>
+<p>Required columns: <code>title,abstract</code>.</p>
+<p>Recommended columns: <code>paper_id,year,authors,venue</code>.</p>
+<pre><code class="language-csv">paper_id,title,abstract,year,venue
+p1,FlashAttention,...,2022,NeurIPS
+</code></pre>
+<h2 id="pdf-format">PDF Format</h2>
+<pre><code class="language-bash">intern-atlas build --pdf-dir ./papers --out outputs/pdf_graph.db
+</code></pre>
+<p>The builder reads the first <code>--max-pdf-pages</code> pages from each PDF. The default
+is 8 pages. Increase this if the paper collection has long front matter.</p>
+<h2 id="output-tables">Output Tables</h2>
+<p>The SQLite output contains:</p>
+<ul>
+<li><code>papers</code>: paper metadata and extracted abstracts.</li>
+<li><code>methods</code>: canonical method nodes.</li>
+<li><code>method_aliases</code>: method surface forms.</li>
+<li><code>paper_methods</code>: paper-method links.</li>
+<li><code>citations</code>: method-evolution edges.</li>
+</ul>
+<p>Important edge fields:</p>
+<ul>
+<li><code>fine_edge_type</code>: <code>extends</code>, <code>improves</code>, <code>replaces</code>, <code>adapts</code>, <code>combines</code>,
+  <code>uses_component</code>, or <code>compares</code>.</li>
+<li><code>fine_bottleneck</code>: the older method's limitation.</li>
+<li><code>fine_mechanism</code>: how the newer paper addresses that limitation.</li>
+<li><code>fine_bottleneck_dimension</code>: dimension such as memory, compute, accuracy,
+  scalability, or robustness.</li>
+<li><code>fine_confidence</code>: classifier confidence.</li>
+</ul>
+<h2 id="quality-boundaries">Quality Boundaries</h2>
+<p>For a tiny paper set, the graph only describes relationships inside that set.
+It does not claim full-field coverage. Use the hosted Intern Atlas API when
+you need broad literature evidence.</p>
+<p>Heuristic mode is intentionally conservative. Use LLM mode for serious graph
+construction, then inspect <code>local_graph.json</code> before relying on the result.</p>
+<h2 id="inspect-in-the-browser">Inspect In The Browser</h2>
+<pre><code class="language-bash">intern-atlas serve --db outputs/local_graph.db
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000/</code>. The local UI is deliberately lightweight: it
+has no Node.js build step and runs from the same FastAPI process as the API.</p></article>
+</body>
+</html>

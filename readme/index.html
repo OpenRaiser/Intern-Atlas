@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>README.zh-CN.md · Intern Atlas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #ffffff;
+      --surface: #f6f7f9;
+      --ink: #19212a;
+      --ink-secondary: #485361;
+      --ink-muted: #5b6574;
+      --hairline: #e1e5eb;
+      --accent: #2455b8;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link:hover { text-decoration: underline; }
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.is-active { color: var(--ink); }
+    .doc-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    .doc-shell h1, .doc-shell h2, .doc-shell h3, .doc-shell h4 {
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.3;
+      scroll-margin-top: 72px;
+    }
+    .doc-shell h1 { font-size: 32px; margin: 0 0 16px; }
+    .doc-shell h2 {
+      font-size: 22px;
+      margin: 40px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell h3 { font-size: 17px; margin: 28px 0 10px; }
+    .doc-shell p { margin: 0 0 16px; color: var(--ink); }
+    .doc-shell a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(36, 85, 184, 0.35); }
+    .doc-shell a:hover { text-decoration-color: var(--accent); }
+    .doc-shell img { max-width: 100%; height: auto; }
+    .doc-shell hr { border: none; border-top: 1px solid var(--hairline); margin: 32px 0; }
+    .doc-shell pre {
+      margin: 16px 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .doc-shell code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      background: var(--surface);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .doc-shell pre code { background: transparent; padding: 0; font-size: 13px; }
+    .doc-shell table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .doc-shell th, .doc-shell td {
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell th { font-weight: 600; color: var(--ink-secondary); border-bottom-width: 1.5px; }
+    .doc-shell td > a > img {
+      display: block;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }
+    .doc-shell td > p { margin: 8px 0 4px; line-height: 1.5; }
+    .doc-shell sub { font-size: 12.5px; color: var(--ink-secondary); }
+    .doc-shell blockquote {
+      margin: 18px 0;
+      padding: 2px 0 2px 16px;
+      border-left: 3px solid var(--hairline);
+      color: var(--ink-secondary);
+    }
+    .doc-shell details {
+      margin: 16px 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .doc-shell ul, .doc-shell ol { padding-left: 22px; margin: 0 0 16px; }
+    .doc-shell li { margin: 6px 0; }
+    .topbar-docs {
+      display: inline-flex;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 14px; gap: 10px; }
+      .topbar-docs { display: none; }
+      .doc-shell { padding: 24px 16px 56px; }
+      .doc-shell table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="wordmark" href="../">Intern Atlas</a>
+      <a class="workspace-link" href="../">← Workspace</a>
+      <span class="topbar-docs"><a class="nav-link " href="../docs/API_USAGE.html">API Usage</a><a class="nav-link " href="../docs/LLM_TOOL_INTEGRATION.html">Agent Guide</a><a class="nav-link " href="../docs/LOCAL_GRAPH_BUILDER.html">Builder Guide</a></span>
+    </div>
+    <div class="topbar-right">
+      <a class="nav-link" href="../readme/en/">English</a>
+      <a class="nav-link" href="https://github.com/OpenRaiser/Intern-Atlas" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://intern-atlas.opendatalab.org.cn/api/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </header>
+  <article class="doc-shell"><p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/logo-dark.svg"><img src="../assets/logo.svg" width="350" alt="Intern Atlas"></picture></p>
+
+<p align="center"><a href="../readme/en/">English</a> · <strong>简体中文</strong></p>
+
+<p align="center">从一个研究方法出发，沿着论文追溯它的演变。</p>
+
+<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">浏览图谱 ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">网页看板 ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">论文</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">数据集</a> &nbsp; / &nbsp; <a href="../docs/API_USAGE.html">API 文档</a></p>
+
+<blockquote>
+<p><strong>证据边界速览</strong> — 在引用任何演进结论前，请先确认当前查询所在的数据层：</p>
+<table>
+<thead>
+<tr>
+<th>使用模式</th>
+<th>规模口径</th>
+<th>关系生成方式</th>
+<th>原文引句 (<code>contexts</code>)</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>在线托管图谱 (<code>--remote</code>)</strong></td>
+<td>约 420 万总节点（103 万全文论文 + 外部引用占位节点），941 万带类型边</td>
+<td>全库引文解析 + 两阶段模型分类（抽查边类型准确率 70.4%）+ SGT-MCTS</td>
+<td>托管端可用</td>
+<td>广域文献谱系追溯与代表作邻域调研</td>
+</tr>
+<tr>
+<td><strong>本地 LLM 建图</strong></td>
+<td>你自己的 PDF / <code>.bib</code> / arXiv 集合</td>
+<td>本地尾页参考文献与正文引句锚定 + LLM 抽取瓶颈/机制/代价</td>
+<td>命中参考文献时附原句（<code>llm_grounded</code>）；否则标为 <code>llm_abstract_only</code></td>
+<td>课题组文献库与专题综述整理</td>
+</tr>
+<tr>
+<td><strong>本地离线 (<code>--no-llm</code>)</strong></td>
+<td>本地文件</td>
+<td>人工精标边（<code>curated</code>）或词面共现启发式（<code>heuristic</code>）</td>
+<td>仅精标/补丁边提供</td>
+<td>零密钥快速验证与精标谱系探索</td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<h2 id="网页看板预览">网页看板预览</h2>
+<p>浏览器直接打开即可使用，无需安装或配置密钥：</p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention"><img src="../assets/preview-hosted-dag.webp" alt="直连 420 万公共论文库的按年份方法演化图" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention">1. 按年份分列的方法谱系图 ↗</a></b><br>沿时间轴追踪论文之间的承继脉络，按 <code>improves</code>、<code>extends</code>、<code>replaces / adapts</code> 与 <code>compares</code> 四类关系着色区分。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1"><img src="../assets/preview-bottleneck-mechanism.webp" alt="点击连线查看前序瓶颈与新机制对照" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1">2. 瓶颈 → 机制证据对照 ↗</a></b><br>点击任意有向连线，并排阅读前序方法的局限（Prior bottleneck）、后继论文提出的具体机制（New mechanism）及置信度。</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1"><img src="../assets/preview-path-tracing.webp" alt="按住 Shift 点击两端追踪从 ConvNeXt V2 到 VGG 的多跳最短路径" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1">3. 多跳最短路径追踪（Shift + 点击）↗</a></b><br>选中起点后按住 <code>Shift</code> 点击终点（如从 ConvNeXt V2 回溯 VGG），自动高亮最短演化链并逐跳列出每一步的改进要点。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=pifold"><img src="../assets/preview-paper-neighborhood.webp" alt="搜索具体论文名 PiFold 自动锚定代表作并展开上下游邻域" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=pifold">4. 代表作锚定邻域探索（示例：PiFold）↗</a></b><br>输入具体模型或论文名，自动定位代表作并展开上游先驱（GVP、ProteinMPNN）与下游演进（KW-Design、Bridge-IF、ProtInvTree）。</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges"><img src="../assets/preview-typed-links.webp" alt="多脉络同屏对照与右侧带类型关系列表" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges">5. 多脉络同屏与有向关系筛选 ↗</a></b><br>在同一画布对照并行研究分支，右侧切换 <code>Papers</code>、<code>Links</code>、<code>Methods</code> 与 <code>Timeline</code> 按关系或方法名检索高亮。</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1"><img src="../assets/preview-agent-export.webp" alt="研究智能体上下文预览与 JSON、CSV、Markdown、BibTeX 导出" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1">6. 智能体证据上下文与多格式导出 ↗</a></b><br>自动生成带论文 ID 与演化边的 Prompt 上下文（含字符与 Token 估算），支持一键复制或导出 JSON、CSV、Markdown 与 BibTeX（<code>.bib</code>）。</sub></p>
+    </td>
+  </tr>
+</table>
+
+<h2 id="在你的-ai-助手中使用">在你的 AI 助手中使用</h2>
+<p>
+  <img src="../assets/icons/claudecode-color.svg" width="18" height="18" alt="Claude Code" /> <b>Claude Code</b> &nbsp;·&nbsp;
+  <img src="../assets/icons/codex-color.svg" width="18" height="18" alt="Codex" /> <b>Codex</b> &nbsp;·&nbsp;
+  <img src="../assets/icons/deepseek-color.svg" width="18" height="18" alt="DSH" /> <b>DSH</b> &nbsp;·&nbsp;
+  <img src="../assets/icons/antigravity-color.svg" width="18" height="18" alt="AGY" /> <b>AGY</b> &nbsp;·&nbsp;
+  <img src="../assets/icons/workbuddy-color.svg" width="18" height="18" alt="WorkBuddy" /> <b>WorkBuddy</b>
+</p>
+
+<p>直接把下面这句话发给你的 Agent 即可自动接入（需 Python <code>≥ 3.10</code>，直连在线图谱免 API Key）：</p>
+<blockquote>
+<p>帮我把 <code>https://github.com/OpenRaiser/Intern-Atlas</code> 克隆到本地安装好，并按仓库说明配好 MCP 服务（默认 <code>intern-atlas mcp --remote</code> 直连在线图谱），测通后告诉我。</p>
+</blockquote>
+<p>也可以安装轻量核心包（直连 <code>--remote</code> 仅需 <code>httpx</code>，无需安装 PyMuPDF 或 FastAPI）并配置 MCP（接入本地自建图谱时，把 <code>--remote</code> 换为 <code>--db /path/to/outputs/curated.db</code>）：</p>
+<pre><code class="language-bash">git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
+pip install -e ./Intern-Atlas
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;intern-atlas&quot;: {
+      &quot;command&quot;: &quot;intern-atlas&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;, &quot;--remote&quot;]
+    }
+  }
+}
+</code></pre>
+<p><strong>内置 12 个 MCP 工具 + 3 个 MCP Prompts</strong>（附官方科研技能 <a href="skills/intern-atlas/SKILL.md">skills/intern-atlas/SKILL.md</a>，可运行 <code>intern-atlas setup --agent all</code> 一键安装）：
+- <strong>4 个高层科研复合工具</strong>（共享持久化 <code>ResearchCase</code> <code>case_id@rev</code>，Agent 2 轮调用即可打完开题查重 + Related Work）：<code>atlas_landscape</code> · <code>atlas_idea_radar</code> · <code>atlas_frontier</code> · <code>atlas_related_work</code>。
+- <strong>8 个细粒度下钻工具</strong>：<code>intern_atlas_evidence_context</code>（默认省 Token 的 <code>format="compact"</code>，可选 <code>"full"</code>/<code>"prompt"</code>）· <code>intern_atlas_search_papers</code> · <code>intern_atlas_get_paper</code> · <code>intern_atlas_search_methods</code> · <code>intern_atlas_evolution_edges</code> · <code>intern_atlas_paper_neighborhood</code> · <code>intern_atlas_find_path</code>（支持 <code>mode="bridge"|"lineage"</code>）· <code>intern_atlas_evolution_chain</code>。</p>
+<h3 id="活图谱实时生长科研决策工作流与-20252026-前沿专题">活图谱实时生长、科研决策工作流与 2025–2026 前沿专题</h3>
+<p>30 秒内给任意新方向或 arXiv/DOI 种子实时长出“方法的 Git Log”（OpenAlex + arXiv，内置无 LLM <code>1000 → 40</code> 里程碑选核与“只读 5 篇”精读路线），或直接运行 Idea 防撞车雷达、技术债开放瓶颈扫描与 LaTeX/BibTeX/Mermaid 论文素材包导出：</p>
+<pre><code class="language-bash"># 1. 从种子论文或前沿主题实时长出方法演化图（无需 LLM Key 即可出骨架，有 Key 自动精读机制）
+intern-atlas grow --seed 2501.12948 --topic &quot;Reasoning RL GRPO&quot; --out outputs/r1.db --no-llm
+
+# 2. 从 HuggingFace OpenRaiser/Intern-Atlas 按主题切出本地子库
+intern-atlas pull-hf --query &quot;FlashAttention&quot; --out outputs/hf_flash.db
+
+# 3. 对 Idea 做防撞车 + Reviewer-2 必引基线体检、扫描前沿未解瓶颈、一键导出 Related Work 套件
+intern-atlas build --input examples/atlases/reasoning_rl.json --out outputs/reasoning_rl.db --no-llm --max-pairs 0
+intern-atlas radar --db outputs/reasoning_rl.db --idea &quot;Remove length bias and use sequence-level importance ratios in GRPO for MoE reasoning&quot;
+intern-atlas gaps --db outputs/reasoning_rl.db
+intern-atlas pack --db outputs/reasoning_rl.db --topic &quot;Reasoning RL&quot; --out-dir outputs/paper_pack
+
+# 4. 为 Claude Code / Codex / Antigravity 一键安装官方 Research Skill
+intern-atlas setup --agent all
+</code></pre>
+<p>内置 3 个 2025–2026 前沿专题图谱包（Web 画布顶栏支持一键切换，并提供 <strong>Merge Expand 增量展开、Compare 对比矩阵、Frontier Gaps 弧光、Idea 雷达与离线单文件 HTML 汇报导出</strong>）：
+- <a href="../examples/atlases/reasoning_rl.json">examples/atlases/reasoning_rl.json</a>（<code>CoT → PRM / s1</code> vs <code>GRPO → DeepSeek-R1 → Dr. GRPO / DAPO / GSPO → ProRL</code>）
+- <a href="../examples/atlases/agentic_coding.json">examples/atlases/agentic_coding.json</a>（<code>ReAct → SWE-agent / CodeAct / Agentless / mini-SWE-agent / SWE-smith → R2E-Gym</code>）
+- <a href="../examples/atlases/world_models.json">examples/atlases/world_models.json</a>（<code>DiT → GameNGen / Genie / Wan2.1 → Matrix-Game 2.0 → DreamZero</code>）</p>
+<p><strong>示例提示词</strong>：
+- <strong>追溯方法演进脉络并写有出处的 Related Work</strong>：<em>「帮我查一下 <code>FlashAttention</code> 是如何从 <code>Transformer</code> 演进过来的，逐跳列出论文 ID、前序瓶颈（bottleneck）、新机制（mechanism）、新增代价（tradeoff）、置信度与来源标记（provenance），再基于已核实 ID 导出 Related Work 段落和 BibTeX。」</em>
+- <strong>围绕代表作做邻域调研与瓶颈审计</strong>：<em>「以蛋白质逆折叠代表作 <code>PiFold</code> 为锚点展开上下游邻域，对比上游先驱（GVP、ProteinMPNN）与后续改进工作的瓶颈和机制，再列出本次检索证据范围内尚未发现明确解决记录的两个瓶颈（清晰区分证据事实与推断）。」</em></p>
+<h2 id="快速开始">快速开始</h2>
+<p><strong>安装。</strong> 需要 Python 3.10 或更高版本。基础包仅含 <code>httpx</code>（满足远程 CLI 与 MCP），本地工作台加装 <code>[server]</code>，PDF 解析加装 <code>[pdf]</code>，或一次安装 <code>[all]</code>：</p>
+<pre><code class="language-bash">git clone https://github.com/OpenRaiser/Intern-Atlas.git
+cd Intern-Atlas
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e &quot;.[all]&quot;
+</code></pre>
+<details>
+<summary>在 Windows 上用 PowerShell 安装</summary>
+
+
+<pre><code class="language-powershell">git clone https://github.com/OpenRaiser/Intern-Atlas.git
+cd Intern-Atlas
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e &quot;.[all]&quot;
+</code></pre>
+
+
+在当前 PowerShell 窗口中，从仓库根目录运行后续命令，并将命令开头的 `intern-atlas` 换成 `.\.venv\Scripts\intern-atlas.exe`。
+
+</details>
+
+<p><strong>建图。</strong> <a href="../examples/curated_lineage.json">示例文件</a>列出了 23 篇论文、各篇提到的方法和论文之间的关系。运行前，请确认 <code>outputs/curated.db</code> 还不存在。</p>
+<pre><code class="language-bash">intern-atlas build --input examples/curated_lineage.json --out outputs/curated.db --json outputs/curated.json --no-llm --max-pairs 0
+</code></pre>
+<p><code>--no-llm</code> 跳过模型调用，无需 API 密钥。<code>--max-pairs 0</code> 表示只导入已有关系，不再推断其他关系。</p>
+<blockquote>
+<p><strong>预期结果</strong>　23 篇论文 · 25 条方法记录 · 26 条关系。</p>
+</blockquote>
+<p><strong>启动工作台。</strong></p>
+<pre><code class="language-bash">intern-atlas serve --db outputs/curated.db --host 127.0.0.1 --port 8000
+</code></pre>
+<p>保持服务运行，打开<a href="../">本地工作台</a>。点击搜索框并选择 <strong>Vision backbones</strong>，先选中 <strong>ConvNeXt V2</strong>，再按住 <code>Shift</code> 点击 <strong>VGG</strong>，高亮路径会依次经过 ConvNeXt 和 ResNet。</p>
+<p>点击连线，可以查看示例对原方法局限和改进办法的说明。要复制上下文或导出 JSON、CSV、Markdown、BibTeX，请点击顶栏的 <strong>Export</strong>。</p>
+<details>
+<summary>看看规则如何处理三篇摘要</summary>
+
+<p align="center"><a href="../examples/papers.txt"><picture><source media="(max-width: 600px)" srcset="../assets/sample-index-zh-mobile.webp"><img src="../assets/sample-index-zh.webp" width="800" alt="示例摘要：2017 年的 Attention Is All You Need、2021 年的 LoRA 和 2022 年的 FlashAttention。"></picture></a></p>
+
+
+<pre><code class="language-bash">intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json outputs/smoke.json --no-llm
+</code></pre>
+
+
+在新建的 `outputs/smoke.db` 中，可以看到 3 篇论文、4 条方法记录和 1 条候选关系。方法记录中有一条是标题里的短语 `Memory-Efficient Exact Attention`。
+
+在 `outputs/smoke.json` 中，*FlashAttention* 指向 *Attention Is All You Need*。两篇论文都提到了 `Transformer`，因此规则把这条关系标为 `extends`，得分为 0.61。瓶颈和机制两个字段填入的是预设文字。
+
+</details>
+
+<details>
+<summary>查看三篇摘要示例下的本地工作台截图</summary>
+
+![在本地工作台中搜索三篇摘要示例后的界面](assets/local-workspace.webp)
+
+</details>
+
+<h2 id="用自己的论文建图">用自己的论文建图</h2>
+<p>在运行构建器的终端中设置 API 地址、密钥和模型名。客户端会在基础地址末尾追加 <code>/chat/completions</code>（继续向后兼容旧版 <code>S4S_LLM_*</code> 与 <code>OPENAI_*</code> 变量）。以下为 Bash 写法。</p>
+<pre><code class="language-bash">export INTERN_ATLAS_LLM_BASE_URL=&quot;https://your-openai-compatible-host/v1&quot;
+export INTERN_ATLAS_LLM_API_KEY=&quot;YOUR_API_KEY&quot;
+export INTERN_ATLAS_LLM_MODELS=&quot;gpt-4o-mini&quot;
+</code></pre>
+<details>
+<summary>在 PowerShell 中设置同样的环境变量</summary>
+
+
+<pre><code class="language-powershell">$env:INTERN_ATLAS_LLM_BASE_URL = &quot;https://your-openai-compatible-host/v1&quot;
+$env:INTERN_ATLAS_LLM_API_KEY = &quot;YOUR_API_KEY&quot;
+$env:INTERN_ATLAS_LLM_MODELS = &quot;gpt-4o-mini&quot;
+</code></pre>
+
+
+下文的多行 CLI 和 curl 示例使用 Bash 的续行语法。在 PowerShell 中，请将同一条命令及其参数写在一行。
+
+</details>
+
+<p>请将 API 密钥、<code>.env</code> 文件、生成的数据库和 PDF 语料保存在版本库之外。</p>
+<p>构建器会抽取论文元数据（含年份、作者、会议与 PDF 尾页参考文献），优先对命中引文的论文对按篇轮转配额筛选候选（默认上限 120 对），并带指数退避重试地调用模型抽取瓶颈、机制与新增代价（<code>tradeoff</code>）。每条边均记录来源标记 <code>provenance</code>（<code>curated</code> / <code>llm_grounded</code> / <code>llm_abstract_only</code> / <code>heuristic</code> / <code>patch</code>）。<a href="src/intern_atlas/builder.py">构建代码</a> · <a href="src/intern_atlas/cli.py">CLI 默认参数</a></p>
+<p>如需备用模型，可把 <code>INTERN_ATLAS_LLM_MODELS</code> 设为逗号分隔的列表，例如 <code>model-a,model-b,model-c</code>。</p>
+<p><strong>从 PDF 目录读取。</strong> 下面的命令每篇最多读八页，同时最多向模型发送六个请求。再次运行时，构建器会复用已缓存的抽取和分类结果。</p>
+<pre><code class="language-bash">intern-atlas build \
+  --pdf-dir ./papers \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json \
+  --max-pdf-pages 8 \
+  --concurrency 6 \
+  --cache-dir outputs/cache
+</code></pre>
+<p><strong>从 BibTeX、arXiv 编号或文本文件读取。</strong></p>
+<pre><code class="language-bash">intern-atlas build \
+  --input refs.bib \
+  --arxiv 1706.03762 --arxiv 2205.14135 \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>输入格式</th>
+<th>文件内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PDF</td>
+<td>用 <code>--pdf-dir</code> 指定存放论文的目录</td>
+</tr>
+<tr>
+<td>BibTeX（<code>.bib</code>）</td>
+<td><code>@inproceedings</code> 或 <code>@article</code> 条目，通过 <code>--input</code> 传入</td>
+</tr>
+<tr>
+<td>arXiv（<code>--arxiv</code>）</td>
+<td>一个或多个 arXiv 编号或链接，从 arXiv Atom API 获取元数据</td>
+</tr>
+<tr>
+<td>TXT</td>
+<td>每篇论文一组 <code>Title:</code>、<code>Year:</code> 和 <code>Abstract:</code></td>
+</tr>
+<tr>
+<td>JSON</td>
+<td>论文记录，可附带每篇的 <code>methods</code> 和顶层 <code>edges</code></td>
+</tr>
+<tr>
+<td>JSONL</td>
+<td>每行一条论文记录，可附带 <code>methods</code></td>
+</tr>
+<tr>
+<td>CSV</td>
+<td>至少包含 <code>title</code> 和 <code>abstract</code> 两列</td>
+</tr>
+</tbody>
+</table>
+<p>如果要从头建图，请为 <code>--out</code> 指定新路径。传入 <code>--cache-dir</code> 可在后续运行中复用已保存的模型结果，传入 <code>--json</code> 可同时写出一份 JSON 文件。<a href="../docs/LOCAL_GRAPH_BUILDER.html">本地建图指南</a></p>
+<details>
+<summary><strong>查看 SQLite 图谱中的表</strong></summary>
+
+| 表名 | 记录内容 |
+| --- | --- |
+| `papers` / `papers_fts` | 论文元数据与全文检索索引 |
+| `methods` / `methods_fts` | 规范化方法名与方法检索索引 |
+| `method_aliases` | 本地方法提及的规范化检索键与显示名 |
+| `paper_methods` | 哪篇论文提出、使用、扩展或比较了某种方法 |
+| `citations` | 论文之间的有向关系（`extends`、`improves`、`replaces`、`adapts`、`combines`、`uses_component`、`compares`） |
+
+</details>
+
+<h2 id="在本地检索证据">在本地检索证据</h2>
+<p>保持示例服务运行，在另一个 Bash 窗口中查询同一个数据库。</p>
+<pre><code class="language-bash">curl -X POST &quot;http://127.0.0.1:8000/api/v1/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;FlashAttention&quot;,&quot;mode&quot;:&quot;balanced&quot;}'
+</code></pre>
+<p><code>papers</code> 中有 5 篇论文，<code>method_edges</code> 中有 5 条关系。示例文件把从 <em>FlashAttention</em> 指向 <em>Attention Is All You Need</em> 的关系标为 <code>improves</code>。<code>suggested_prompt_context</code> 是这次查询的文字摘要。查询自己的语料时，可以用 <code>year_from</code> 限定起始年份，用 <code>max_papers</code> 限定论文数。</p>
+<p>要切换到自己构建的数据库，请在原终端按 Ctrl+C 停止示例服务，然后运行以下命令。</p>
+<pre><code class="language-bash">intern-atlas serve --db outputs/local_graph.db --host 127.0.0.1 --port 8000
+</code></pre>
+<p><a href="../">浏览器工作台</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/docs">交互式 API 文档</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/health">服务状态</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/stats">图谱统计</a></p>
+<details>
+<summary><strong>检索论文和方法，接入研究智能体</strong></summary>
+
+
+<pre><code class="language-bash">curl &quot;http://127.0.0.1:8000/api/papers/search?q=attention&quot;
+curl &quot;http://127.0.0.1:8000/api/methods?q=Transformer&quot;
+curl -X POST &quot;http://127.0.0.1:8000/api/assist/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_nodes&quot;:80}'
+</code></pre>
+
+
+接入大语言模型或研究智能体时，使用带版本号的接口。
+
+| 请求 | 用途 |
+| --- | --- |
+| `GET /api/v1/health` | 检查本地服务及全文索引是否存在 |
+| `POST /api/v1/evidence/context` | 为研究问题汇集证据 |
+| `GET /api/v1/methods/search` | 查找方法名记录 |
+| `GET /api/v1/evolution/edges` | 查找论文之间的关系 |
+| `GET /api/v1/papers/{paper_id}/neighborhood` | 查看一篇论文的入边与出边邻域 |
+| `GET /api/v1/papers/{paper_id}/ancestry` | 沿出边追溯前序论文 |
+| `GET /api/v1/papers/{paper_id}/branch` | 沿入边查看后续论文 |
+| `GET /api/v1/path` | 查找两篇论文间的最短路径 |
+| `GET /api/v1/llm/tools` | 查看机器可读工具清单 |
+
+检索时可以设置模式、年份范围、关系类型、方法名、图的搜索深度，以及论文和关系的数量上限。[模型工具接入指南](docs/LLM_TOOL_INTEGRATION.md)
+
+</details>
+
+<h3 id="用-mcp-查询图谱">用 MCP 查询图谱</h3>
+<p>MCP 服务通过标准输入输出与客户端通信。若客户端使用 <code>mcpServers</code> 配置，请把下例中的数据库路径换成 <code>outputs/curated.db</code> 的绝对路径。</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;intern-atlas&quot;: {
+      &quot;command&quot;: &quot;intern-atlas&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;, &quot;--db&quot;, &quot;/path/to/outputs/curated.db&quot;]
+    }
+  }
+}
+</code></pre>
+<p>如果客户端找不到 <code>intern-atlas</code>，请把 <code>command</code> 换成可执行文件的完整路径。用 <code>tools/list</code> 可以查看六个工具。要查询在线图谱，请把 <code>args</code> 改为 <code>["mcp", "--remote"]</code>。</p>
+<h2 id="查询在线图谱">查询在线图谱</h2>
+<p>安装后，CLI 默认连接公共服务。下面三条命令依次检查服务状态、搜索论文并获取方法演化链。</p>
+<pre><code class="language-bash">intern-atlas remote health
+intern-atlas remote search &quot;FlashAttention&quot; --include-subgraph
+intern-atlas remote chain &quot;attention&quot; --max-chains 5
+</code></pre>
+<details>
+<summary><strong>检索证据、生成与评估研究设想</strong></summary>
+
+
+<pre><code class="language-bash">intern-atlas remote evidence &quot;efficient long-context attention&quot;
+
+intern-atlas remote context &quot;efficient long-context attention&quot;
+
+intern-atlas remote methods &quot;Transformer&quot;
+
+intern-atlas remote edges --method attention --limit 20
+
+intern-atlas remote ideas &quot;long-context efficient attention&quot; --use-llm
+
+intern-atlas remote eval \
+  &quot;Use FlashAttention and LoRA for parameter-efficient vision transformer tuning.&quot;
+</code></pre>
+
+
+
+<pre><code class="language-bash">intern-atlas remote query &quot;efficient attention&quot; --max-nodes 80
+</code></pre>
+
+
+</details>
+
+<details>
+<summary><strong>连接自己的部署，或从浏览器访问</strong></summary>
+
+连接其他部署时，将基础地址设为该服务的 URL。如果该部署要求身份验证，再设置 API 密钥。
+
+
+<pre><code class="language-bash">export INTERN_ATLAS_REMOTE_BASE_URL=&quot;https://your-host.example.com/api&quot;
+export INTERN_ATLAS_API_KEY=&quot;YOUR_ATLAS_API_KEY&quot;
+</code></pre>
+
+
+如需临时更换地址，将 `--base-url` 放在远程子命令之后，例如 `intern-atlas remote health --base-url https://your-host.example.com/api`。若公共演示服务返回上游错误，也可以将客户端指向自己的部署。
+
+在本地工作台顶栏将数据来源切换到 **Hosted**，然后点击 **Filters** 填写基础地址和可选的密钥。浏览器会通过本地 FastAPI 服务转发请求。也可以启动本地服务后，直接调用代理接口。
+
+
+<pre><code class="language-bash">curl -X POST &quot;http://127.0.0.1:8000/api/v1/remote/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;mode&quot;:&quot;deep&quot;,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+</code></pre>
+
+
+</details>
+
+<p><a href="https://jcnc4nyy2d5p.feishu.cn/wiki/EL1sw9XqAizaCYkGoxpcPAoNnKc">在线 API 参考</a> · <a href="../docs/API_USAGE.html">接口指南与 Python 示例</a></p>
+<p align="center"><img src="../assets/paper-bridge.webp" width="440" alt="一只蚂蚁沿折成桥的蓝纸条，从一页论文走到另一页。"></p>
+
+<h2 id="研究图谱的工作原理">研究图谱的工作原理</h2>
+<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="../assets/resnet-excerpt-zh.svg" width="680" alt="ResNet 摘要原文：更深的神经网络更难训练。"></a></p>
+
+<h3 id="你正在看哪一种图">你正在看哪一种图？</h3>
+<table>
+<thead>
+<tr>
+<th>图谱来源</th>
+<th>关系如何生成</th>
+<th>怎样阅读结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本地离线模式（<code>--no-llm</code>）</td>
+<td>规则对输入论文两两比较</td>
+<td>对照两篇输入论文及其得分。即使没有解析出参考文献，<code>citations</code> 表里也可能有候选关系。</td>
+</tr>
+<tr>
+<td>本地模型辅助模式</td>
+<td>模型根据摘要信息对候选论文对分类，单次调用出错时改用规则</td>
+<td>将关系描述与原文对照。本地写入器会把 <code>contexts_json</code> 初始化为空列表。</td>
+</tr>
+<tr>
+<td>论文中的研究图谱</td>
+<td>从语料中解析参考文献，根据引用处的文字分类，并附上证据</td>
+<td>阅读引用原文，判断它能否支持这条关系及其方向。</td>
+</tr>
+</tbody>
+</table>
+<p><a href="src/intern_atlas/builder.py">本地论文对分类器</a> · <a href="src/intern_atlas/db.py">SQLite 写入与版本迁移</a> · <a href="https://arxiv.org/html/2604.28158v2#S3.SS2">论文中的建图流程</a></p>
+<p>你可以直接在本地复现<strong>最短桥接路径（<code>mode=bridge</code>，遇跨代直引捷径时会跳过 ResNeXt）</strong>与<strong>机制覆盖主干谱系恢复（<code>mode=lineage</code>）</strong>的 <code>NR / ER / CAS</code> 指标差异，或用版本化 JSONL 补丁修订边证据：</p>
+<pre><code class="language-bash">intern-atlas build --input examples/benchmark_lineages.json --out outputs/bench.db --no-llm --max-pairs 0
+intern-atlas eval-lineage --db outputs/bench.db --benchmark examples/benchmark_lineages.json --mode both
+intern-atlas patch --db outputs/curated.db --patch examples/sample_patch.jsonl
+</code></pre>
+<h3 id="一条引用如何成为图中可追溯的边">一条引用如何成为图中可追溯的边</h3>
+<p>同样是引用旧架构，拿它当对照基线时，引用会被标为 <code>compares</code>；在它的基础上改进方法时，这条引用就可能成为追溯前代方法的线索。</p>
+<ol>
+<li><strong>确定引用指向谁。</strong> 别名消歧会把同一方法的不同名称归到一个规范节点。引用指向语料以外的文献时，图中可以保留一个占位节点。作者报告，研究图谱包含 1,030,314 篇论文、8,155 种规范化方法和 9,410,201 条带类型的边。<a href="https://arxiv.org/html/2604.28158v2#S3.SS2">图谱构建</a></li>
+<li><strong>判断引用的用途。</strong> 第一轮模型读取引用处的文字和参考文献。追溯谱系时会沿四类边搜索：<code>extends</code>、<code>improves</code>、<code>replaces</code> 和 <code>adapts</code>。其余标签记录组件复用、方法对比和背景引用。<a href="https://arxiv.org/html/2604.28158v2#A1.T5">关系类型定义</a></li>
+<li><strong>把判断连回原文。</strong> 对于非背景类的候选引用，第二轮抽取瓶颈、机制与取舍，并给出置信度。验证器再核对引文片段能否在原文中找到。在作者的抽查中，生产模型对边类型的判断有 <strong>70.4%</strong> 正确。<a href="https://arxiv.org/html/2604.28158v2#A1.SS3">抽取流程</a> · <a href="https://arxiv.org/html/2604.28158v2#A6">局限性</a></li>
+</ol>
+<p><strong>组件复用。</strong> 如果方法 B 使用模块 A，方法图中会以 <code>component_of</code> 记录 A → B。<code>compares</code> 类型的引用也可用于检索。<a href="https://arxiv.org/html/2604.28158v2#A1.T6">投影规则，表 6</a></p>
+<h3 id="遇到分叉时搜索走哪条路">遇到分叉时，搜索走哪条路？</h3>
+<p>当一个方法有多个可选邻居时，SGT-MCTS 会兼顾有潜力的路径和访问较少的分支。它在常规 UCT 分数上加入了与边有关的一项。</p>
+<p><code>选择分数 = UCT + 0.5 × 边置信度 × 时间一致性</code></p>
+<p>假设两条候选边的置信度都为 0.8，UCT 分数也相同。论文间隔两年时，附加项为 <strong>0.40</strong>；间隔五年时为 <strong>0.32</strong>。这个差别就可能改变搜索顺序。时间先验依据 2015 年以后的 AI 研究校准，在研究周期更长的领域，权重可能需要调整。<a href="https://arxiv.org/html/2604.28158v2#S3.SS3.SSS1">选择规则</a> · <a href="https://arxiv.org/html/2604.28158v2#A2">参数说明</a></p>
+<p align="center"><img src="../assets/branch-choice-zh.png" width="620" alt="在边置信度和 UCT 分数相同的条件下，两年间隔和五年间隔分别给选择分数增加 0.40 和 0.32。"></p>
+
+<p>SGT-MCTS 从每个种子节点分别向前、向后各迭代 200 次，再将两个方向的路径拼接起来，按路径长度、平均边置信度和访问次数排序。为了探索分叉处的其他路线，它会屏蔽已经覆盖的边，以一半的预算再次搜索。<a href="https://arxiv.org/html/2604.28158v2#A2">搜索过程</a></p>
+<h3 id="案例从-convnext-v2-到-vgg">案例：从 ConvNeXt V2 到 VGG</h3>
+<p><strong>从 ConvNeXt V2 出发，能一路追溯到 VGG 吗？</strong> 论文用三种算法从同一起点搜索。束搜索经过 Highway Networks 到达 ResNet，也找到了 ResNeXt、ConvNeXt 和 ConvNeXt V2，唯独漏掉 VGG。随机游走找到了 ResNet，却跳过了 ResNeXt。SGT-MCTS 按参考顺序找全了五种方法。<a href="https://arxiv.org/html/2604.28158v2#A5.T8">卷积网络案例，表 8</a></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/search-scorecard-zh.png"><img src="../assets/search-scorecard-zh.webp" width="460" alt="从 ConvNeXt V2 回溯，SGT-MCTS 找到了五种参考方法，束搜索找到四种，随机游走找到三种。"></picture></p>
+
+<p>每个蓝色标记代表一种命中的参考方法。SGT-MCTS 的完整路径还包括 VGG 之前的 Caffe，以及 ConvNeXt V2 之后的一篇下游识别任务论文。</p>
+<h3 id="基准评测衡量什么">基准评测衡量什么？</h3>
+<p>基准包含来自 30 篇综述的 133 条参考谱系。大语言模型先抽取候选链，再由领域研究人员逐一对照综述，核查方法名、关系及其方向。<a href="https://arxiv.org/html/2604.28158v2#A4.SS1">基准构建</a></p>
+<p><strong>图谱覆盖率。</strong> Intern Atlas 匹配到了 91.0% 的参考节点。对于 89.7% 的参考关系，作者能在两端之间找到一条有向路径，沿途可以经过中间方法。<a href="https://arxiv.org/html/2604.28158v2#S4.SS1">图谱质量</a></p>
+<p><strong>谱系搜索。</strong> 边召回率衡量参考链中有多少相邻步骤被找回。SGT-MCTS 得分 79.0，宽度为 10 的束搜索得分 23.2，相差 <strong>55.8 个百分点</strong>。<a href="https://arxiv.org/html/2604.28158v2#S4.T1">全部搜索配置，表 1</a></p>
+<table>
+<thead>
+<tr>
+<th>搜索算法</th>
+<th style="text-align: right;">节点召回率（NR）</th>
+<th style="text-align: right;">边召回率（ER）</th>
+<th style="text-align: right;">链对齐分数（CAS）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>束搜索，宽度 10</td>
+<td style="text-align: right;">44.9</td>
+<td style="text-align: right;">23.2</td>
+<td style="text-align: right;">44.9</td>
+</tr>
+<tr>
+<td>SGT-MCTS</td>
+<td style="text-align: right;">84.8</td>
+<td style="text-align: right;">79.0</td>
+<td style="text-align: right;">84.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="研究智能体怎样利用这些证据">研究智能体怎样利用这些证据？</h3>
+<p><strong>评估研究设想。</strong> 评估器从新颖性、可行性、重要性、有效性和清晰度五个维度打分。10 位 AI 方向的博士研究人员评审了 100 份设想。按综合评分计算，Intern Atlas 与专家的 Spearman 秩相关系数为 <strong>0.81</strong>，仅用大语言模型评分时为 <strong>0.58</strong>。<a href="https://arxiv.org/html/2604.28158v2#S4.SS2">设想评估实验</a></p>
+<p><strong>生成研究设想。</strong> 生成器可以围绕尚未解决的瓶颈提出思路，也可以重新审视反复出现的取舍。每个提案都指明一条图谱关系，引用其中记录的瓶颈，并解释问题为何仍未解决。如果引文无法精确匹配，流程会依据保存的证据生成备用提案。<a href="https://arxiv.org/html/2604.28158v2#S3.SS3.SSS3">生成流程</a></p>
+<p>在 100 个研究问题上，作者固定生成流程，只改变提供给生成器的资料。评估器给 Intern Atlas 组的平均综合分为 <strong>7.20</strong>，其后依次为 Semantic Scholar（6.18）、BM25 检索（6.15）、OpenAlex（6.03）和不使用外部资料（5.78）。<a href="https://arxiv.org/html/2604.28158v2#S4.T3">实验与表 3</a></p>
+<p>在另一项专家盲评中，评审者在两个匿名提案之间选择，也可以判为平局。作者报告，Intern Atlas 相对于 BM25 的<strong>综合胜率为 81%</strong>。<a href="https://arxiv.org/html/2604.28158v2#S4.F5">图 5b</a> · <a href="https://arxiv.org/html/2604.28158v2#A4.SS4">专家评审流程</a></p>
+<p>想亲自追一条方法谱系，可以从<a href="#查询在线图谱">在线演化链与证据查询</a>开始。</p>
+<h2 id="引用">引用</h2>
+<pre><code class="language-bibtex">@inproceedings{wu2026internatlas,
+  title={Intern-Atlas: A Methodological Evolution Graph as Research Infrastructure for {AI} Scientists},
+  author={Yujun Wu and Dongxu Zhang and Xinchen Li and Yiling Duan and Jinhang Xu and Yumou Liu and Jiabao Pan and Qiyuan Zhu and Xuanhe Zhou and Jingxuan Wei and Siyuan Li and Jintao Chen and Conghui He and Cheng Tan},
+  booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+  year={2026},
+  url={https://openreview.net/forum?id=PBFQonL9J2}
+}
+</code></pre>
+<h2 id="许可证">许可证</h2>
+<p>本工具包采用 <a href="../LICENSE">MIT 许可证</a>。</p>
+<p align="right"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/one-more-paper.webp"><img src="../assets/paper-ant-walk.webp" width="390" alt="蚂蚁扛着笔记，沿页边走过。"></picture></p></article>
+</body>
+</html>

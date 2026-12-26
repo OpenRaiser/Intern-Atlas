@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API_USAGE.md · Intern Atlas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #ffffff;
+      --surface: #f6f7f9;
+      --ink: #19212a;
+      --ink-secondary: #485361;
+      --ink-muted: #5b6574;
+      --hairline: #e1e5eb;
+      --accent: #2455b8;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link:hover { text-decoration: underline; }
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.is-active { color: var(--ink); }
+    .doc-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    .doc-shell h1, .doc-shell h2, .doc-shell h3, .doc-shell h4 {
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.3;
+      scroll-margin-top: 72px;
+    }
+    .doc-shell h1 { font-size: 32px; margin: 0 0 16px; }
+    .doc-shell h2 {
+      font-size: 22px;
+      margin: 40px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell h3 { font-size: 17px; margin: 28px 0 10px; }
+    .doc-shell p { margin: 0 0 16px; color: var(--ink); }
+    .doc-shell a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(36, 85, 184, 0.35); }
+    .doc-shell a:hover { text-decoration-color: var(--accent); }
+    .doc-shell img { max-width: 100%; height: auto; }
+    .doc-shell hr { border: none; border-top: 1px solid var(--hairline); margin: 32px 0; }
+    .doc-shell pre {
+      margin: 16px 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .doc-shell code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      background: var(--surface);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .doc-shell pre code { background: transparent; padding: 0; font-size: 13px; }
+    .doc-shell table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .doc-shell th, .doc-shell td {
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell th { font-weight: 600; color: var(--ink-secondary); border-bottom-width: 1.5px; }
+    .doc-shell td > a > img {
+      display: block;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }
+    .doc-shell td > p { margin: 8px 0 4px; line-height: 1.5; }
+    .doc-shell sub { font-size: 12.5px; color: var(--ink-secondary); }
+    .doc-shell blockquote {
+      margin: 18px 0;
+      padding: 2px 0 2px 16px;
+      border-left: 3px solid var(--hairline);
+      color: var(--ink-secondary);
+    }
+    .doc-shell details {
+      margin: 16px 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .doc-shell ul, .doc-shell ol { padding-left: 22px; margin: 0 0 16px; }
+    .doc-shell li { margin: 6px 0; }
+    .topbar-docs {
+      display: inline-flex;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 14px; gap: 10px; }
+      .topbar-docs { display: none; }
+      .doc-shell { padding: 24px 16px 56px; }
+      .doc-shell table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="wordmark" href="../">Intern Atlas</a>
+      <a class="workspace-link" href="../">← Workspace</a>
+      <span class="topbar-docs"><a class="nav-link is-active" href="../docs/API_USAGE.html">API Usage</a><a class="nav-link " href="../docs/LLM_TOOL_INTEGRATION.html">Agent Guide</a><a class="nav-link " href="../docs/LOCAL_GRAPH_BUILDER.html">Builder Guide</a></span>
+    </div>
+    <div class="topbar-right">
+      <a class="nav-link" href="../readme/">简体中文</a>
+      <a class="nav-link" href="https://github.com/OpenRaiser/Intern-Atlas" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://intern-atlas.opendatalab.org.cn/api/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </header>
+  <article class="doc-shell"><h1 id="intern-atlas-api-usage">Intern Atlas API Usage</h1>
+<p>This document describes how to use the APIs provided by this repository.</p>
+<p>There are two different API surfaces:</p>
+<ol>
+<li><strong>Local API</strong>: starts from a SQLite graph you build with <code>intern-atlas build</code>.</li>
+<li><strong>Hosted Intern Atlas client</strong>: calls a hosted Intern Atlas service for broader graph evidence, idea generation, and idea evaluation.</li>
+</ol>
+<p>The local API is included in this repository. The hosted API is optional and is accessed through the <code>intern-atlas remote ...</code> CLI or <code>InternAtlasClient</code>.</p>
+<h2 id="quick-start">Quick Start</h2>
+<p>Build a graph from the example paper metadata:</p>
+<pre><code class="language-bash">intern-atlas build \
+  --input examples/papers.txt \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json \
+  --no-llm
+</code></pre>
+<p>Start the local API and UI:</p>
+<pre><code class="language-bash">intern-atlas serve \
+  --db outputs/local_graph.db \
+  --host 127.0.0.1 \
+  --port 8000
+</code></pre>
+<p>Open:</p>
+<pre><code class="language-text">http://127.0.0.1:8000/
+</code></pre>
+<p>OpenAPI docs:</p>
+<pre><code class="language-text">http://127.0.0.1:8000/api/docs
+</code></pre>
+<p>The local server allows browser calls from <code>localhost</code> and <code>127.0.0.1</code> by
+default. Add more allowed origins for a deployed frontend with:</p>
+<pre><code class="language-bash">export INTERN_ATLAS_CORS_ORIGINS=&quot;https://your-app.example.com&quot;
+</code></pre>
+<p>Use a base URL variable for curl examples:</p>
+<pre><code class="language-bash">BASE=http://127.0.0.1:8000/api
+</code></pre>
+<h2 id="local-api-concepts">Local API Concepts</h2>
+<p>The local API reads a SQLite database produced by <code>intern-atlas build</code>.</p>
+<p>Core objects:</p>
+<ul>
+<li><strong>Paper</strong>: one paper node.</li>
+<li><strong>Method</strong>: extracted method entity, such as <code>Transformer</code>, <code>LoRA</code>, or <code>FlashAttention</code>.</li>
+<li><strong>Paper-method link</strong>: whether a paper introduces, uses, extends, or compares a method.</li>
+<li><strong>Evolution edge</strong>: method-level relation between two papers, stored in the <code>citations</code> table.</li>
+<li><strong>Subgraph</strong>: a bounded set of papers plus edges between them.</li>
+</ul>
+<p>Raw edge direction:</p>
+<pre><code class="language-text">source_id -&gt; target_id
+newer paper -&gt; older paper
+</code></pre>
+<p>Example: if FlashAttention extends Transformer, the edge is:</p>
+<pre><code class="language-text">FlashAttention -&gt; Attention Is All You Need
+</code></pre>
+<p>This is a citation-style direction. When presenting evolution to humans, read it as older to newer:</p>
+<pre><code class="language-text">Attention Is All You Need -&gt; FlashAttention
+</code></pre>
+<h2 id="local-ui">Local UI</h2>
+<pre><code class="language-text">GET /
+</code></pre>
+<p>Browser workspace for the local graph.</p>
+<p>Features:</p>
+<ul>
+<li>shows graph statistics;</li>
+<li>builds <code>/api/v1/evidence/context</code> evidence packs from a research query;</li>
+<li>can switch between the local SQLite graph and a hosted Intern Atlas API;</li>
+<li>provides real <code>light</code>, <code>balanced</code>, and <code>deep</code> retrieval modes;</li>
+<li>filters by year range, edge type, method text, node count, edge count, and graph depth;</li>
+<li>opens a local paper neighborhood for a selected paper;</li>
+<li>renders a timeline-style SVG graph;</li>
+<li>lists papers, method edges, bottlenecks, mechanisms, and timeline entries;</li>
+<li>downloads the current evidence view as JSON, paper CSV, edge CSV, or Markdown prompt context;</li>
+<li>copies prompt context when clipboard permission is available.</li>
+</ul>
+<p>When <code>Hosted API</code> is selected, the browser does not call the hosted service
+directly. It calls local proxy endpoints under <code>/api/v1/remote/...</code>, which avoids
+browser CORS issues and keeps the hosted API key out of the repository.</p>
+<p>Example:</p>
+<pre><code class="language-bash">open http://127.0.0.1:8000/
+</code></pre>
+<p>On headless servers, open the URL through SSH port forwarding:</p>
+<pre><code class="language-bash">ssh -L 8000:127.0.0.1:8000 user@server
+</code></pre>
+<h2 id="versioned-agent-api">Versioned Agent API</h2>
+<p>New integrations should prefer <code>/api/v1/...</code> endpoints. The older <code>/api/...</code>
+endpoints remain available for compatibility.</p>
+<p>Core v1 endpoints:</p>
+<pre><code class="language-text">POST /api/v1/evidence/context
+GET /api/v1/methods/search
+GET /api/v1/evolution/edges
+GET /api/v1/papers/{paper_id}/neighborhood
+GET /api/v1/papers/search
+POST /api/v1/query
+GET /api/v1/llm/tools
+POST /api/v1/remote/health
+POST /api/v1/remote/evidence/context
+POST /api/v1/remote/papers/neighborhood
+POST /api/v1/remote/assist/context
+POST /api/v1/remote/ideas
+POST /api/v1/remote/eval
+</code></pre>
+<p>The most important endpoint for LLM and agent systems is:</p>
+<pre><code class="language-text">POST /api/v1/evidence/context
+</code></pre>
+<p>It returns an evidence pack containing papers, method-evolution edges,
+bottlenecks, mechanisms, a timeline, and prompt-ready context.</p>
+<p>Request:</p>
+<pre><code class="language-json">{
+  &quot;query&quot;: &quot;efficient long-context attention&quot;,
+  &quot;mode&quot;: &quot;balanced&quot;,
+  &quot;max_papers&quot;: 20,
+  &quot;max_edges&quot;: 40,
+  &quot;depth&quot;: 1,
+  &quot;year_from&quot;: 2020,
+  &quot;year_to&quot;: 2026,
+  &quot;edge_type&quot;: &quot;extends&quot;,
+  &quot;method&quot;: &quot;attention&quot;,
+  &quot;include_prompt_context&quot;: true
+}
+</code></pre>
+<p>Parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td>string</td>
+<td>required</td>
+<td>Research topic, idea seed, or evaluation target.</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td>string</td>
+<td><code>balanced</code></td>
+<td><code>light</code>, <code>balanced</code>, or <code>deep</code>; controls maximum depth and default scale.</td>
+</tr>
+<tr>
+<td><code>max_papers</code></td>
+<td>integer</td>
+<td><code>20</code></td>
+<td>Requested paper cap. Effective cap is also bounded by <code>mode</code>.</td>
+</tr>
+<tr>
+<td><code>max_edges</code></td>
+<td>integer</td>
+<td><code>40</code></td>
+<td>Requested edge cap. Effective cap is also bounded by <code>mode</code>.</td>
+</tr>
+<tr>
+<td><code>depth</code></td>
+<td>integer/null</td>
+<td>mode default</td>
+<td>Graph expansion depth. <code>light</code> caps at 0, <code>balanced</code> at 2, <code>deep</code> at 4.</td>
+</tr>
+<tr>
+<td><code>year_from</code></td>
+<td>integer/null</td>
+<td>none</td>
+<td>Keep papers at or after this year.</td>
+</tr>
+<tr>
+<td><code>year_to</code></td>
+<td>integer/null</td>
+<td>none</td>
+<td>Keep papers at or before this year.</td>
+</tr>
+<tr>
+<td><code>edge_type</code></td>
+<td>string/null</td>
+<td>none</td>
+<td>Keep only a specific evolution edge type.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>string/null</td>
+<td>none</td>
+<td>Keep edges associated with a source, target, or paper method.</td>
+</tr>
+<tr>
+<td><code>include_prompt_context</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td>Include prompt-ready Markdown-like context.</td>
+</tr>
+</tbody>
+</table>
+<p>Response shape:</p>
+<pre><code class="language-json">{
+  &quot;query&quot;: &quot;efficient long-context attention&quot;,
+  &quot;papers&quot;: [],
+  &quot;method_edges&quot;: [],
+  &quot;bottlenecks&quot;: [],
+  &quot;mechanisms&quot;: [],
+  &quot;timeline&quot;: [],
+  &quot;suggested_prompt_context&quot;: &quot;Use this Intern Atlas evidence pack...&quot;,
+  &quot;counts&quot;: {
+    &quot;papers&quot;: 0,
+    &quot;method_edges&quot;: 0,
+    &quot;bottlenecks&quot;: 0,
+    &quot;mechanisms&quot;: 0
+  },
+  &quot;parameters&quot;: {
+    &quot;mode&quot;: &quot;balanced&quot;,
+    &quot;depth&quot;: 1,
+    &quot;max_papers&quot;: 20,
+    &quot;max_edges&quot;: 40,
+    &quot;year_from&quot;: 2020,
+    &quot;year_to&quot;: 2026,
+    &quot;edge_type&quot;: &quot;extends&quot;,
+    &quot;method&quot;: &quot;attention&quot;
+  }
+}
+</code></pre>
+<p>Example:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_papers&quot;:20,&quot;max_edges&quot;:40}'
+</code></pre>
+<p>Fetch tool metadata for an LLM application:</p>
+<pre><code class="language-bash">curl &quot;$BASE/v1/llm/tools&quot;
+</code></pre>
+<h2 id="local-proxy-to-a-hosted-api">Local Proxy To A Hosted API</h2>
+<p>Use these endpoints when you are running the local server but want to query a
+hosted Intern Atlas deployment. This is the recommended path for browser apps
+running on localhost because the local server handles the outbound hosted call.</p>
+<p>Configuration can be provided in each request body:</p>
+<pre><code class="language-json">{
+  &quot;base_url&quot;: &quot;https://intern-atlas.opendatalab.org.cn/&quot;,
+  &quot;api_key&quot;: &quot;YOUR_ATLAS_API_KEY&quot;
+}
+</code></pre>
+<p>The client accepts either the website root or the API root. These are equivalent:</p>
+<pre><code class="language-text">https://intern-atlas.opendatalab.org.cn/
+https://intern-atlas.opendatalab.org.cn/api
+</code></pre>
+<p>If omitted, the server reads:</p>
+<pre><code class="language-bash">export INTERN_ATLAS_REMOTE_BASE_URL=&quot;https://your-host.example.com/api&quot;
+export INTERN_ATLAS_API_KEY=&quot;YOUR_ATLAS_API_KEY&quot;
+</code></pre>
+<p>Health:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/health&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+</code></pre>
+<p>Hosted website search through the local proxy:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/search&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;query&quot;: &quot;FlashAttention&quot;,
+    &quot;search_type&quot;: &quot;auto&quot;,
+    &quot;limit&quot;: 20,
+    &quot;include_subgraph&quot;: true,
+    &quot;base_url&quot;: &quot;https://intern-atlas.opendatalab.org.cn/&quot;
+  }'
+</code></pre>
+<p>Hosted website subgraph query through the local proxy:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/query&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;query&quot;: &quot;efficient attention&quot;,
+    &quot;max_nodes&quot;: 80,
+    &quot;base_url&quot;: &quot;https://intern-atlas.opendatalab.org.cn/&quot;
+  }'
+</code></pre>
+<p>Hosted evidence through the local proxy. If the hosted deployment does not expose
+<code>/api/v1/evidence/context</code>, the client falls back to <code>/api/assist/context</code>.</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;query&quot;: &quot;efficient long-context attention&quot;,
+    &quot;mode&quot;: &quot;deep&quot;,
+    &quot;depth&quot;: 4,
+    &quot;max_papers&quot;: 60,
+    &quot;max_edges&quot;: 120,
+    &quot;year_from&quot;: 2020,
+    &quot;base_url&quot;: &quot;https://intern-atlas.opendatalab.org.cn/&quot;,
+    &quot;api_key&quot;: &quot;YOUR_ATLAS_API_KEY&quot;
+  }'
+</code></pre>
+<p>Hosted paper neighborhood through the local proxy:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/papers/neighborhood&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;paper_id&quot;:&quot;PAPER_ID&quot;,&quot;depth&quot;:1,&quot;limit&quot;:80,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+</code></pre>
+<p>Hosted branch, ancestry, shortest path, and evolution-chain data:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/papers/branch&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;paper_id&quot;:&quot;PAPER_ID&quot;,&quot;depth&quot;:2,&quot;limit&quot;:80,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+
+curl -X POST &quot;$BASE/v1/remote/papers/ancestry&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;paper_id&quot;:&quot;PAPER_ID&quot;,&quot;depth&quot;:2,&quot;limit&quot;:80,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+
+curl -X POST &quot;$BASE/v1/remote/path&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;from_id&quot;:&quot;NEWER_PAPER_ID&quot;,&quot;to_id&quot;:&quot;OLDER_PAPER_ID&quot;,&quot;direction&quot;:&quot;both&quot;,&quot;max_depth&quot;:10,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+
+curl -X POST &quot;$BASE/v1/remote/visualization/evolution-chain&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;domain&quot;:&quot;attention&quot;,&quot;max_chains&quot;:5,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+</code></pre>
+<p>Idea-generation and evaluation proxy endpoints are also available:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/v1/remote/ideas&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient long-context attention&quot;,&quot;use_llm&quot;:false}'
+
+curl -X POST &quot;$BASE/v1/remote/eval&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;idea&quot;:&quot;Use FlashAttention and LoRA for efficient ViT tuning.&quot;,&quot;use_llm&quot;:false}'
+</code></pre>
+<p>See <a href="LLM_TOOL_INTEGRATION.md">LLM_TOOL_INTEGRATION.md</a> for provider-facing
+integration patterns.</p>
+<h2 id="health">Health</h2>
+<pre><code class="language-text">GET /api/health
+</code></pre>
+<p>Checks that the API process can read the SQLite database.</p>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/health&quot;
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;database&quot;: {
+    &quot;file&quot;: &quot;local_graph.db&quot;,
+    &quot;connected&quot;: true
+  }
+}
+</code></pre>
+<h2 id="manifest">Manifest</h2>
+<pre><code class="language-text">GET /api/manifest
+</code></pre>
+<p>Returns service metadata and the main endpoint list.</p>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/manifest&quot;
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Intern Atlas Local API&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;database&quot;: &quot;local_graph.db&quot;,
+  &quot;docs&quot;: &quot;/api/docs&quot;,
+  &quot;endpoints&quot;: [
+    &quot;GET /api/health&quot;,
+    &quot;GET /api/stats&quot;,
+    &quot;GET /api/papers/search?q=...&quot;,
+    &quot;GET /api/papers/{paper_id}&quot;,
+    &quot;GET /api/edges&quot;,
+    &quot;POST /api/query&quot;,
+    &quot;POST /api/assist/context&quot;
+  ]
+}
+</code></pre>
+<h2 id="stats">Stats</h2>
+<pre><code class="language-text">GET /api/stats
+</code></pre>
+<p>Returns counts for the local graph.</p>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/stats&quot;
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;papers&quot;: 3,
+  &quot;methods&quot;: 4,
+  &quot;edges&quot;: 1
+}
+</code></pre>
+<p>Fields:</p>
+<ul>
+<li><code>papers</code>: number of paper nodes.</li>
+<li><code>methods</code>: number of method entities.</li>
+<li><code>edges</code>: number of non-background evolution edges.</li>
+</ul>
+<h2 id="list-papers">List Papers</h2>
+<pre><code class="language-text">GET /api/papers
+</code></pre>
+<p>Lists paper nodes.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Max</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>offset</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>0</code></td>
+<td style="text-align: right;">none</td>
+<td>Pagination offset.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>50</code></td>
+<td style="text-align: right;"><code>200</code></td>
+<td>Number of papers returned.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/papers?offset=0&amp;limit=20&quot;
+</code></pre>
+<p>Response item:</p>
+<pre><code class="language-json">{
+  &quot;paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;,
+  &quot;title&quot;: &quot;Attention Is All You Need&quot;,
+  &quot;abstract&quot;: &quot;We introduce the Transformer...&quot;,
+  &quot;year&quot;: 2017,
+  &quot;authors&quot;: [],
+  &quot;venue&quot;: &quot;NeurIPS&quot;,
+  &quot;status&quot;: &quot;full&quot;,
+  &quot;paper_type&quot;: &quot;research&quot;
+}
+</code></pre>
+<h2 id="search-papers">Search Papers</h2>
+<pre><code class="language-text">GET /api/papers/search
+</code></pre>
+<p>Searches paper <code>title</code>, <code>abstract</code>, and extracted methods using SQLite FTS5 (<code>papers_fts</code>) with a bounded SQL <code>LIKE</code> fallback when FTS5 is absent or returns zero hits.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Max</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>q</code></td>
+<td>string</td>
+<td style="text-align: right;"><code>""</code></td>
+<td style="text-align: right;">200 chars</td>
+<td>Search text.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>20</code></td>
+<td style="text-align: right;"><code>50</code></td>
+<td>Number of papers returned.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/papers/search?q=attention&amp;limit=10&quot;
+</code></pre>
+<p>Python:</p>
+<pre><code class="language-python">import requests
+
+papers = requests.get(
+    &quot;http://127.0.0.1:8000/api/papers/search&quot;,
+    params={&quot;q&quot;: &quot;attention&quot;, &quot;limit&quot;: 10},
+    timeout=30,
+).json()
+</code></pre>
+<h2 id="get-one-paper">Get One Paper</h2>
+<pre><code class="language-text">GET /api/papers/{paper_id}
+</code></pre>
+<p>Returns one paper plus its method links.</p>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/papers/local_attention_is_all_you_need_6843568f00&quot;
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;,
+  &quot;title&quot;: &quot;Attention Is All You Need&quot;,
+  &quot;abstract&quot;: &quot;We introduce the Transformer...&quot;,
+  &quot;year&quot;: 2017,
+  &quot;authors&quot;: [],
+  &quot;venue&quot;: &quot;NeurIPS&quot;,
+  &quot;status&quot;: &quot;full&quot;,
+  &quot;paper_type&quot;: &quot;research&quot;,
+  &quot;methods&quot;: [
+    {
+      &quot;method_id&quot;: &quot;m_transformer_9236e026&quot;,
+      &quot;canonical_name&quot;: &quot;Transformer&quot;,
+      &quot;relationship&quot;: &quot;introduces&quot;,
+      &quot;confidence&quot;: 0.8
+    }
+  ]
+}
+</code></pre>
+<p>Errors:</p>
+<ul>
+<li><code>404</code>: paper id does not exist in the local graph.</li>
+</ul>
+<h2 id="search-methods">Search Methods</h2>
+<pre><code class="language-text">GET /api/methods
+</code></pre>
+<p>Searches method names and descriptions.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Max</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>q</code></td>
+<td>string</td>
+<td style="text-align: right;"><code>""</code></td>
+<td style="text-align: right;">200 chars</td>
+<td>Search text.</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>0</code></td>
+<td style="text-align: right;">none</td>
+<td>Pagination offset.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>50</code></td>
+<td style="text-align: right;"><code>200</code></td>
+<td>Number of methods returned.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/methods?q=Transformer&amp;limit=20&quot;
+</code></pre>
+<p>Response item:</p>
+<pre><code class="language-json">{
+  &quot;method_id&quot;: &quot;m_transformer_9236e026&quot;,
+  &quot;canonical_name&quot;: &quot;Transformer&quot;,
+  &quot;description&quot;: &quot;&quot;,
+  &quot;origin_paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;
+}
+</code></pre>
+<h2 id="list-evolution-edges">List Evolution Edges</h2>
+<pre><code class="language-text">GET /api/edges
+</code></pre>
+<p>Returns non-background methodology edges.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Max</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>paper_id</code></td>
+<td>string</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">none</td>
+<td>If set, returns edges touching that paper.</td>
+</tr>
+<tr>
+<td><code>edge_type</code></td>
+<td>string</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">none</td>
+<td>Filter by edge type.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>string</td>
+<td style="text-align: right;">none</td>
+<td style="text-align: right;">200 chars</td>
+<td>Filter by source or target method text.</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>0</code></td>
+<td style="text-align: right;">none</td>
+<td>Pagination offset.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>100</code></td>
+<td style="text-align: right;"><code>1000</code></td>
+<td>Number of edges returned.</td>
+</tr>
+</tbody>
+</table>
+<p>Supported <code>edge_type</code> values:</p>
+<ul>
+<li><code>extends</code>: newer work generalizes or builds on older work.</li>
+<li><code>improves</code>: newer work improves a metric or capability.</li>
+<li><code>replaces</code>: newer work substitutes a prior mechanism.</li>
+<li><code>adapts</code>: newer work transfers a method to a new domain.</li>
+<li><code>combines</code>: newer work combines multiple method lines.</li>
+<li><code>uses_component</code>: newer work uses a component from older work.</li>
+<li><code>compares</code>: newer work uses older work as a comparison baseline.</li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/edges?edge_type=extends&amp;limit=20&quot;
+curl &quot;$BASE/edges?paper_id=local_attention_is_all_you_need_6843568f00&quot;
+curl &quot;$BASE/v1/evolution/edges?method=transformer&amp;limit=20&quot;
+</code></pre>
+<p>Response item:</p>
+<pre><code class="language-json">{
+  &quot;source_paper_id&quot;: &quot;local_flashattention_fast_and_memory_efficient_exact_attention_wit_70736e063f&quot;,
+  &quot;target_paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;,
+  &quot;edge_type&quot;: &quot;extends&quot;,
+  &quot;bottleneck&quot;: &quot;Potential methodological continuity inferred from shared terminology.&quot;,
+  &quot;mechanism&quot;: &quot;Heuristic relation. Rebuild with an LLM for evidence-grounded bottlenecks and mechanisms.&quot;,
+  &quot;dimension&quot;: &quot;method_continuity&quot;,
+  &quot;confidence&quot;: 0.61,
+  &quot;source_method&quot;: &quot;transformer&quot;,
+  &quot;target_method&quot;: &quot;transformer&quot;
+}
+</code></pre>
+<h2 id="paper-neighborhood">Paper Neighborhood</h2>
+<pre><code class="language-text">GET /api/papers/{paper_id}/neighborhood
+</code></pre>
+<p>Returns a bounded subgraph around one paper.</p>
+<p>Query parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th style="text-align: right;">Default</th>
+<th style="text-align: right;">Max</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>depth</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>1</code></td>
+<td style="text-align: right;"><code>4</code></td>
+<td>BFS depth over non-background edges.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>integer</td>
+<td style="text-align: right;"><code>100</code></td>
+<td style="text-align: right;"><code>300</code></td>
+<td>Maximum paper nodes returned.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-bash">curl &quot;$BASE/papers/local_attention_is_all_you_need_6843568f00/neighborhood?depth=1&amp;limit=80&quot;
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;papers&quot;: {
+    &quot;PAPER_ID&quot;: {
+      &quot;paper_id&quot;: &quot;PAPER_ID&quot;,
+      &quot;title&quot;: &quot;Paper title&quot;,
+      &quot;abstract&quot;: &quot;...&quot;,
+      &quot;year&quot;: 2022,
+      &quot;authors&quot;: [],
+      &quot;venue&quot;: &quot;&quot;,
+      &quot;status&quot;: &quot;full&quot;,
+      &quot;paper_type&quot;: &quot;research&quot;
+    }
+  },
+  &quot;edges&quot;: [
+    {
+      &quot;source_paper_id&quot;: &quot;NEWER_ID&quot;,
+      &quot;target_paper_id&quot;: &quot;OLDER_ID&quot;,
+      &quot;edge_type&quot;: &quot;extends&quot;,
+      &quot;bottleneck&quot;: &quot;...&quot;,
+      &quot;mechanism&quot;: &quot;...&quot;,
+      &quot;dimension&quot;: &quot;...&quot;,
+      &quot;confidence&quot;: 0.9
+    }
+  ],
+  &quot;center_id&quot;: &quot;PAPER_ID&quot;
+}
+</code></pre>
+<h2 id="natural-language-query-to-subgraph">Natural Language Query To Subgraph</h2>
+<pre><code class="language-text">POST /api/query
+</code></pre>
+<p>Searches matching paper titles/abstracts, expands one hop over edges, and returns a subgraph.</p>
+<p>Request body:</p>
+<pre><code class="language-json">{
+  &quot;query&quot;: &quot;efficient attention&quot;,
+  &quot;max_nodes&quot;: 80
+}
+</code></pre>
+<p>Fields:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Search phrase.</td>
+</tr>
+<tr>
+<td><code>max_nodes</code></td>
+<td>integer</td>
+<td>no</td>
+<td>Maximum papers in the returned subgraph. Range: 1-300. Default: 60.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/query&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_nodes&quot;:80}'
+</code></pre>
+<p>Response shape is the same as <code>/api/papers/{paper_id}/neighborhood</code>.</p>
+<h2 id="assist-context-for-your-own-llm">Assist Context For Your Own LLM</h2>
+<pre><code class="language-text">POST /api/assist/context
+</code></pre>
+<p>Returns papers, edges, and a compact text context block that can be pasted into your own LLM workflow.</p>
+<p>Request body:</p>
+<pre><code class="language-json">{
+  &quot;query&quot;: &quot;efficient attention&quot;,
+  &quot;max_nodes&quot;: 80
+}
+</code></pre>
+<p>Example:</p>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/assist/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_nodes&quot;:80}'
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">{
+  &quot;query&quot;: &quot;efficient attention&quot;,
+  &quot;papers&quot;: [
+    {
+      &quot;paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;,
+      &quot;title&quot;: &quot;Attention Is All You Need&quot;,
+      &quot;year&quot;: 2017
+    }
+  ],
+  &quot;evolution_edges&quot;: [
+    {
+      &quot;source_paper_id&quot;: &quot;local_flashattention_fast_and_memory_efficient_exact_attention_wit_70736e063f&quot;,
+      &quot;target_paper_id&quot;: &quot;local_attention_is_all_you_need_6843568f00&quot;,
+      &quot;edge_type&quot;: &quot;extends&quot;
+    }
+  ],
+  &quot;suggested_prompt_context&quot;: &quot;Research query: efficient attention\n\nRelevant papers:\n...&quot;
+}
+</code></pre>
+<p>Typical downstream use:</p>
+<pre><code class="language-python">import requests
+from openai import OpenAI
+
+ctx = requests.post(
+    &quot;http://127.0.0.1:8000/api/assist/context&quot;,
+    json={&quot;query&quot;: &quot;efficient attention&quot;, &quot;max_nodes&quot;: 80},
+    timeout=60,
+).json()
+
+client = OpenAI()
+response = client.chat.completions.create(
+    model=&quot;gpt-4o-mini&quot;,
+    messages=[
+        {
+            &quot;role&quot;: &quot;system&quot;,
+            &quot;content&quot;: &quot;Use only the supplied graph evidence. Do not invent paper titles.&quot;,
+        },
+        {
+            &quot;role&quot;: &quot;user&quot;,
+            &quot;content&quot;: ctx[&quot;suggested_prompt_context&quot;] + &quot;\n\nPropose two research directions.&quot;,
+        },
+    ],
+)
+print(response.choices[0].message.content)
+</code></pre>
+<h2 id="python-local-api-examples">Python Local API Examples</h2>
+<h3 id="search-and-expand">Search And Expand</h3>
+<pre><code class="language-python">import requests
+
+BASE = &quot;http://127.0.0.1:8000/api&quot;
+
+papers = requests.get(
+    f&quot;{BASE}/papers/search&quot;,
+    params={&quot;q&quot;: &quot;attention&quot;, &quot;limit&quot;: 10},
+    timeout=30,
+).json()
+
+first = papers[0]
+subgraph = requests.get(
+    f&quot;{BASE}/papers/{first['paper_id']}/neighborhood&quot;,
+    params={&quot;depth&quot;: 1, &quot;limit&quot;: 80},
+    timeout=30,
+).json()
+
+print(first[&quot;title&quot;])
+print(len(subgraph[&quot;papers&quot;]), len(subgraph[&quot;edges&quot;]))
+</code></pre>
+<h3 id="query-context">Query Context</h3>
+<pre><code class="language-python">import requests
+
+ctx = requests.post(
+    &quot;http://127.0.0.1:8000/api/assist/context&quot;,
+    json={&quot;query&quot;: &quot;long-context attention&quot;, &quot;max_nodes&quot;: 100},
+    timeout=60,
+).json()
+
+print(ctx[&quot;suggested_prompt_context&quot;])
+</code></pre>
+<h2 id="hosted-intern-atlas-api">Hosted Intern Atlas API</h2>
+<p>The hosted API is useful when your local graph is too small and you need broader literature evidence.</p>
+<p>The CLI exposes these hosted calls:</p>
+<pre><code class="language-bash">intern-atlas remote health
+intern-atlas remote search &quot;FlashAttention&quot; --include-subgraph
+intern-atlas remote query &quot;efficient attention&quot; --max-nodes 80
+intern-atlas remote chain &quot;attention&quot; --max-chains 5
+intern-atlas remote evidence &quot;efficient long-context attention&quot;
+intern-atlas remote context &quot;efficient long-context attention&quot;
+intern-atlas remote methods &quot;Transformer&quot;
+intern-atlas remote edges --method attention --limit 20
+intern-atlas remote path NEWER_PAPER_ID OLDER_PAPER_ID --direction both
+intern-atlas remote ideas &quot;efficient long-context attention&quot; --use-llm
+intern-atlas remote eval &quot;Use FlashAttention and LoRA for efficient ViT tuning.&quot;
+</code></pre>
+<p>The default hosted base URL is:</p>
+<pre><code class="language-text">https://intern-atlas.opendatalab.org.cn/api
+</code></pre>
+<p>The CLI also accepts the site root:</p>
+<pre><code class="language-bash">intern-atlas remote health --base-url &quot;https://intern-atlas.opendatalab.org.cn/&quot;
+</code></pre>
+<p>If that public endpoint returns <code>502</code> or another upstream error, point the client
+at your own deployed Intern Atlas API with <code>--base-url</code> or
+<code>INTERN_ATLAS_REMOTE_BASE_URL</code>.</p>
+<p>Override it:</p>
+<pre><code class="language-bash">intern-atlas remote context \
+  &quot;efficient long-context attention&quot; \
+  --base-url &quot;https://intern-atlas.opendatalab.org.cn/&quot;
+</code></pre>
+<p>If your hosted deployment requires an API key:</p>
+<pre><code class="language-bash">intern-atlas remote ideas \
+  &quot;efficient long-context attention&quot; \
+  --api-key &quot;$INTERN_ATLAS_API_KEY&quot; \
+  --use-llm
+</code></pre>
+<p>Fetch a v1 evidence pack from a hosted service:</p>
+<pre><code class="language-bash">intern-atlas remote evidence \
+  &quot;efficient long-context attention&quot; \
+  --max-papers 30 \
+  --max-edges 80 \
+  --api-key &quot;$INTERN_ATLAS_API_KEY&quot;
+</code></pre>
+<h2 id="hosted-python-client">Hosted Python Client</h2>
+<pre><code class="language-python">from intern_atlas.remote import InternAtlasClient
+
+client = InternAtlasClient()
+try:
+    health = client.health()
+    print(health)
+
+    evidence = client.evidence_context(
+        &quot;efficient long-context attention&quot;,
+        max_papers=20,
+        max_edges=40,
+    )
+    print(evidence[&quot;suggested_prompt_context&quot;])
+
+    methods = client.search_methods(&quot;Transformer&quot;, limit=20)
+    print(methods)
+
+    edges = client.evolution_edges(method=&quot;attention&quot;, limit=20)
+    print(edges)
+
+    ctx = client.assist_context(
+        &quot;efficient long-context attention&quot;,
+        budget=&quot;balanced&quot;,
+        use_mcts=True,
+        token_budget=6000,
+    )
+    print(ctx[&quot;suggested_prompt_context&quot;])
+
+    ideas = client.generate_ideas(
+        &quot;efficient long-context attention&quot;,
+        use_llm=False,
+        evidence_budget=&quot;balanced&quot;,
+    )
+    print(ideas)
+
+    review = client.evaluate_idea(
+        &quot;Use FlashAttention and LoRA for parameter-efficient vision transformer tuning.&quot;,
+        use_llm=False,
+    )
+    print(review)
+finally:
+    client.close()
+</code></pre>
+<p>With API key:</p>
+<pre><code class="language-python">client = InternAtlasClient(api_key=&quot;YOUR_ATLAS_API_KEY&quot;)
+</code></pre>
+<p>With a custom base URL:</p>
+<pre><code class="language-python">client = InternAtlasClient(
+    base_url=&quot;https://intern-atlas.opendatalab.org.cn/&quot;,
+    api_key=&quot;YOUR_ATLAS_API_KEY&quot;,
+)
+</code></pre>
+<h2 id="hosted-client-method-reference">Hosted Client Method Reference</h2>
+<h3 id="health-1"><code>health()</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">GET /api/health
+</code></pre>
+<p>Use it for monitoring and connectivity checks.</p>
+<h3 id="evidence_contextquery-max_papers20-max_edges40-modebalanced-depthnone-year_fromnone-year_tonone-edge_typenone-methodnone-include_prompt_contexttrue"><code>evidence_context(query, max_papers=20, max_edges=40, mode="balanced", depth=None, year_from=None, year_to=None, edge_type=None, method=None, include_prompt_context=True)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">POST /api/v1/evidence/context
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>query</code>: research topic, idea seed, or evaluation target.</li>
+<li><code>max_papers</code>: maximum relevant papers returned.</li>
+<li><code>max_edges</code>: maximum methodology edges returned.</li>
+<li><code>mode</code>: <code>light</code>, <code>balanced</code>, or <code>deep</code>.</li>
+<li><code>depth</code>: optional graph expansion depth, bounded by the selected mode.</li>
+<li><code>year_from</code>: optional lower year bound.</li>
+<li><code>year_to</code>: optional upper year bound.</li>
+<li><code>edge_type</code>: optional edge type filter.</li>
+<li><code>method</code>: optional method text filter.</li>
+<li><code>include_prompt_context</code>: whether to include prompt-ready context text.</li>
+</ul>
+<h3 id="search_methodsq-limit50-offset0"><code>search_methods(q, limit=50, offset=0)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">GET /api/v1/methods/search
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>q</code>: method name or partial method text.</li>
+<li><code>limit</code>: maximum methods returned.</li>
+<li><code>offset</code>: pagination offset.</li>
+</ul>
+<h3 id="evolution_edgespaper_idnone-edge_typenone-methodnone-year_fromnone-year_tonone-limit100-offset0"><code>evolution_edges(paper_id=None, edge_type=None, method=None, year_from=None, year_to=None, limit=100, offset=0)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">GET /api/v1/evolution/edges
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>paper_id</code>: optional paper filter.</li>
+<li><code>edge_type</code>: optional edge-type filter.</li>
+<li><code>method</code>: optional source or target method filter.</li>
+<li><code>year_from</code>: optional lower year bound for both edge endpoints.</li>
+<li><code>year_to</code>: optional upper year bound for both edge endpoints.</li>
+<li><code>limit</code>: maximum edges returned.</li>
+<li><code>offset</code>: pagination offset.</li>
+</ul>
+<h3 id="paper_neighborhoodpaper_id-depth1-limit100"><code>paper_neighborhood(paper_id, depth=1, limit=100)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">GET /api/v1/papers/{paper_id}/neighborhood
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>paper_id</code>: local paper id.</li>
+<li><code>depth</code>: graph search depth.</li>
+<li><code>limit</code>: maximum paper nodes returned.</li>
+</ul>
+<h3 id="assist_contextquery-budgetbalanced-use_mctstrue-token_budget6000"><code>assist_context(query, budget="balanced", use_mcts=True, token_budget=6000)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">POST /api/assist/context
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>query</code>: research direction.</li>
+<li><code>budget</code>: <code>light</code>, <code>balanced</code>, or <code>deep</code>.</li>
+<li><code>use_mcts</code>: whether to request chain search with MCTS when supported by the server.</li>
+<li><code>token_budget</code>: approximate prompt context budget.</li>
+</ul>
+<h3 id="generate_ideasquery-use_llmfalse-evidence_budgetbalanced"><code>generate_ideas(query, use_llm=False, evidence_budget="balanced")</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">POST /api/ideas
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>query</code>: research direction.</li>
+<li><code>use_llm</code>: ask the hosted service to use its configured LLM.</li>
+<li><code>evidence_budget</code>: <code>light</code>, <code>balanced</code>, or <code>deep</code>.</li>
+</ul>
+<h3 id="evaluate_ideaidea-use_llmfalse"><code>evaluate_idea(idea, use_llm=False)</code></h3>
+<p>Calls:</p>
+<pre><code class="language-text">POST /api/eval
+</code></pre>
+<p>Arguments:</p>
+<ul>
+<li><code>idea</code>: research idea text.</li>
+<li><code>use_llm</code>: ask the hosted service to add LLM qualitative review when supported.</li>
+</ul>
+<h2 id="error-handling">Error Handling</h2>
+<p>Local API:</p>
+<ul>
+<li><code>404</code>: requested paper was not found.</li>
+<li><code>422</code>: request validation failed, usually a missing <code>query</code> or invalid <code>limit</code>.</li>
+<li><code>500</code>: database or server error.</li>
+</ul>
+<p>Hosted API:</p>
+<ul>
+<li><code>401</code> or <code>403</code>: missing, invalid, or under-scoped API key.</li>
+<li><code>429</code>: rate limit.</li>
+<li><code>5xx</code>: hosted service unavailable or upstream LLM failed.</li>
+</ul>
+<p>Python pattern:</p>
+<pre><code class="language-python">import httpx
+
+try:
+    res = httpx.post(
+        &quot;http://127.0.0.1:8000/api/query&quot;,
+        json={&quot;query&quot;: &quot;attention&quot;, &quot;max_nodes&quot;: 80},
+        timeout=60,
+    )
+    res.raise_for_status()
+except httpx.HTTPStatusError as exc:
+    print(&quot;API error:&quot;, exc.response.status_code, exc.response.text)
+except httpx.RequestError as exc:
+    print(&quot;Network error:&quot;, exc)
+</code></pre>
+<h2 id="authentication-and-secrets">Authentication And Secrets</h2>
+<p>The local API does not require authentication by default because it is meant to run on your own machine.</p>
+<p>The hosted client supports bearer-token auth:</p>
+<pre><code class="language-python">client = InternAtlasClient(api_key=&quot;YOUR_ATLAS_API_KEY&quot;)
+</code></pre>
+<p>Do not commit secrets.</p>
+<p>Recommended shell pattern:</p>
+<pre><code class="language-bash">export INTERN_ATLAS_API_KEY=&quot;...&quot;
+intern-atlas remote context &quot;efficient attention&quot; --api-key &quot;$INTERN_ATLAS_API_KEY&quot;
+</code></pre>
+<p>Repository <code>.gitignore</code> excludes <code>.env</code>, generated SQLite databases, and paper corpora.</p>
+<h2 id="common-workflows">Common Workflows</h2>
+<h3 id="build-then-inspect-locally">Build Then Inspect Locally</h3>
+<pre><code class="language-bash">intern-atlas build \
+  --pdf-dir ./papers \
+  --out outputs/my_graph.db \
+  --json outputs/my_graph.json
+
+intern-atlas serve --db outputs/my_graph.db
+</code></pre>
+<p>Open:</p>
+<pre><code class="language-text">http://127.0.0.1:8000/
+</code></pre>
+<h3 id="build-without-llm-for-input-validation">Build Without LLM For Input Validation</h3>
+<pre><code class="language-bash">intern-atlas build \
+  --input examples/papers.txt \
+  --out outputs/smoke.db \
+  --no-llm
+
+intern-atlas stats --db outputs/smoke.db
+</code></pre>
+<h3 id="use-local-graph-evidence-in-another-llm">Use Local Graph Evidence In Another LLM</h3>
+<pre><code class="language-bash">curl -X POST &quot;$BASE/assist/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_nodes&quot;:80}' \
+  &gt; context.json
+</code></pre>
+<p>Then pass <code>suggested_prompt_context</code> to your own model.</p>
+<h3 id="use-hosted-graph-evidence-before-local-graph-exists">Use Hosted Graph Evidence Before Local Graph Exists</h3>
+<pre><code class="language-bash">intern-atlas remote context &quot;efficient long-context attention&quot;
+</code></pre>
+<p>This is useful before you have enough local papers for a meaningful graph.</p>
+<h2 id="limitations">Limitations</h2>
+<p>Local API limitations:</p>
+<ul>
+<li>Search is simple SQLite <code>LIKE</code>, not full semantic retrieval.</li>
+<li>Heuristic graphs are intentionally conservative and may miss true relationships.</li>
+<li>LLM-built graphs depend on the quality of the configured model and paper text extraction.</li>
+<li>A local graph only covers the papers you provide.</li>
+</ul>
+<p>Use the hosted API when you need large-scale graph context.</p></article>
+</body>
+</html>

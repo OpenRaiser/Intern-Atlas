@@ -1,0 +1,211 @@
+{
+  "atlas_id": "reasoning_rl_2026",
+  "title": "Reasoning RL & Test-Time Scaling (2024–2026)",
+  "question": "Where should reasoning compute be spent—training-time RL (GRPO → Dr. GRPO → DAPO → GSPO) or test-time budget forcing?",
+  "recipe": {
+    "topic": "Reasoning RL GRPO test-time scaling",
+    "seeds": ["2501.12948", "2402.03300", "2501.19393", "2503.14476"],
+    "refresh_cadence": "weekly",
+    "snapshot_date": "2026-04-01"
+  },
+  "papers": [
+    {
+      "paper_id": "wei_2022_cot",
+      "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "year": 2022,
+      "venue": "NeurIPS",
+      "authors": ["Jason Wei", "Xuezhi Wang", "Dale Schuurmans", "Maarten Bosma", "Ed H. Chi", "Quoc V. Le", "Denny Zhou"],
+      "abstract": "Generating intermediate natural-language reasoning steps unlocks multi-step arithmetic and symbolic reasoning in large language models.",
+      "methods": [{"name": "Chain-of-Thought", "relationship": "introduces", "confidence": 0.99}]
+    },
+    {
+      "paper_id": "lightman_2023_prm",
+      "title": "Let's Verify Step by Step",
+      "year": 2024,
+      "venue": "ICLR",
+      "authors": ["Hunter Lightman", "Vineet Kosaraju", "Yura Burda", "Harri Edwards", "Bowen Baker", "Jan Leike", "Ilya Sutskever"],
+      "abstract": "Process Reward Models (PRMs) supervise individual intermediate reasoning steps rather than final outcomes alone, substantially improving math search reliability.",
+      "methods": [
+        {"name": "Process Reward Model", "relationship": "introduces", "confidence": 0.99},
+        {"name": "Chain-of-Thought", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "shao_2024_grpo",
+      "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+      "year": 2024,
+      "venue": "arXiv",
+      "authors": ["Zhihong Shao", "Peiyi Wang", "Qihao Zhu", "Runxin Xu", "Junxiao Song", "Mingchuan Zhang", "Y. K. Li", "Y. Wu", "Daya Guo"],
+      "abstract": "Introduces Group Relative Policy Optimization (GRPO), eliminating the value critic model by estimating baselines from group-normalized rollout rewards.",
+      "methods": [
+        {"name": "GRPO", "relationship": "introduces", "description": "Critic-free PPO variant using group-normalized outcome rewards.", "confidence": 0.99},
+        {"name": "PPO", "relationship": "replaces", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "deepseek_2025_r1",
+      "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["DeepSeek-AI"],
+      "abstract": "Demonstrates that pure rule-based outcome RL (GRPO) induces emergent self-verification, backtracking, and long chain-of-thought reasoning without process reward models.",
+      "methods": [
+        {"name": "DeepSeek-R1", "relationship": "introduces", "confidence": 0.99},
+        {"name": "GRPO", "relationship": "extends", "confidence": 0.98},
+        {"name": "Process Reward Model", "relationship": "replaces", "confidence": 0.92}
+      ]
+    },
+    {
+      "paper_id": "muennighoff_2025_s1",
+      "title": "s1: Simple test-time scaling",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["Niklas Muennighoff", "Zitong Yang", "Weijia Shi", "Xiang Lisa Li", "Li Fei-Fei", "Hannaneh Hajishirzi", "Luke Zettlemoyer", "Percy Liang", "Emmanuel Candès", "Tatsunori Hashimoto"],
+      "abstract": "Budget forcing appends 'Wait' tokens to extend or truncate thinking trajectories at inference time, achieving predictable test-time scaling with only 1,000 curated SFT examples.",
+      "methods": [
+        {"name": "s1 Budget Forcing", "relationship": "introduces", "confidence": 0.99},
+        {"name": "Chain-of-Thought", "relationship": "extends", "confidence": 0.95}
+      ]
+    },
+    {
+      "paper_id": "liu_2025_drgrpo",
+      "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["Zichen Liu", "Changyu Chen", "Wenjun Li", "Tianyu Pang", "Chao Du", "Min Lin"],
+      "abstract": "Dr. GRPO identifies response-length bias and question-difficulty std-normalization bias in GRPO, removing both terms to achieve higher accuracy with significantly shorter reasoning tokens.",
+      "methods": [
+        {"name": "Dr. GRPO", "relationship": "introduces", "description": "Unbiased GRPO removing per-sequence length division and group std division.", "confidence": 0.99},
+        {"name": "GRPO", "relationship": "improves", "confidence": 0.98}
+      ]
+    },
+    {
+      "paper_id": "yu_2025_dapo",
+      "title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["Qiying Yu", "Zheng Zhang", "Ruofei Zhu", "Yufeng Yuan", "Xiaochen Zuo", "Yu Yue", "Tiantian Fan", "Gaohong Liu", "Lingjun Liu", "Xin Liu"],
+      "abstract": "DAPO introduces Clip-Higher to prevent entropy collapse, Dynamic Sampling to drop zero-gradient prompt groups, Token-Level Policy Gradient Loss, and Overlong Reward Shaping.",
+      "methods": [
+        {"name": "DAPO", "relationship": "introduces", "description": "Decoupled Clip-Higher + Dynamic Sampling + Token-Level RL for reasoning.", "confidence": 0.99},
+        {"name": "GRPO", "relationship": "improves", "confidence": 0.98},
+        {"name": "DeepSeek-R1", "relationship": "extends", "confidence": 0.96}
+      ]
+    },
+    {
+      "paper_id": "zheng_2025_gspo",
+      "title": "Group Sequence Policy Optimization",
+      "year": 2025,
+      "venue": "arXiv",
+      "external_ids": {"arxiv": "2507.18071"},
+      "authors": ["Chujie Zheng", "Shixuan Liu", "Mingze Li", "Xiong-Hui Chen", "Bowen Yu", "Chang Gao", "Kai Dang", "Yuqiong Liu", "Rui Men", "An Yang", "Jingren Zhou", "Junyang Lin"],
+      "abstract": "GSPO defines importance ratios and clipping at the sequence level via length-normalized geometric mean likelihoods, resolving MoE routing-variance instability in token-level GRPO.",
+      "methods": [
+        {"name": "GSPO", "relationship": "introduces", "description": "Sequence-level importance ratio and clipping stabilizing MoE RL.", "confidence": 0.99},
+        {"name": "GRPO", "relationship": "replaces", "confidence": 0.97}
+      ]
+    },
+    {
+      "paper_id": "liu_2025_prorl",
+      "title": "ProRL: Prolonged Reinforcement Learning Expands Reasoning Boundaries in Large Language Models",
+      "year": 2025,
+      "venue": "arXiv",
+      "authors": ["Mingjie Liu", "Shizhe Diao", "Ximing Lu", "Jian Hu", "Xin Dong", "Yejin Choi", "Jan Kautz", "Yi Dong"],
+      "abstract": "ProRL uses periodic KL reference resets and decoupled clipping over thousands of RL steps to expand pass@k reasoning boundaries beyond the base model's initial distribution.",
+      "methods": [
+        {"name": "ProRL", "relationship": "introduces", "confidence": 0.98},
+        {"name": "DAPO", "relationship": "extends", "confidence": 0.94}
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "lightman_2023_prm",
+      "target_id": "wei_2022_cot",
+      "edge_type": "improves",
+      "bottleneck": "Unverified Chain-of-Thought trajectories accumulate silent intermediate logic errors.",
+      "mechanism": "Step-level Process Reward Model supervision scores and filters intermediate reasoning steps.",
+      "tradeoff": "Requires expensive step-level human or Monte-Carlo annotations and is vulnerable to reward hacking at scale.",
+      "dimension": "verification_reliability",
+      "confidence": 0.96,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "deepseek_2025_r1",
+      "target_id": "shao_2024_grpo",
+      "edge_type": "extends",
+      "bottleneck": "Critic-based PPO doubles GPU memory and PRMs fail to scale reliably to open-ended long reasoning.",
+      "mechanism": "Scales critic-free GRPO with deterministic verifiable outcome rewards to induce emergent long-CoT self-correction.",
+      "tradeoff": "Induces response-length inflation on incorrect outputs and suffers entropy collapse over prolonged RL runs.",
+      "dimension": "rl_scalability",
+      "confidence": 0.98,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "deepseek_2025_r1",
+      "target_id": "lightman_2023_prm",
+      "edge_type": "replaces",
+      "bottleneck": "Process Reward Models require costly step supervision and suffer reward hacking in large-scale RL.",
+      "mechanism": "Replaces learned step verifiers with rule-based final-answer outcome verification plus format rewards.",
+      "tradeoff": "Cannot provide dense credit assignment on unverifiable or open-ended non-math tasks.",
+      "dimension": "credit_assignment",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "muennighoff_2025_s1",
+      "target_id": "wei_2022_cot",
+      "edge_type": "extends",
+      "bottleneck": "Standard CoT stops prematurely on hard problems without controllable inference-time compute allocation.",
+      "mechanism": "Budget forcing suppresses end-of-thinking tokens with 'Wait' to scale test-time reasoning depth using 1k SFT traces.",
+      "tradeoff": "Eventually saturates and loops repetitively at very large token budgets without RL-trained exploration.",
+      "dimension": "test_time_scaling",
+      "confidence": 0.95,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "liu_2025_drgrpo",
+      "target_id": "deepseek_2025_r1",
+      "edge_type": "improves",
+      "bottleneck": "GRPO's 1/|o_i| length normalization penalizes short wrong answers harder than long wrong answers, causing token bloat.",
+      "mechanism": "Removes per-response length division and group standard-deviation scaling from the GRPO advantage objective.",
+      "tradeoff": "Still uses token-level importance ratios that can destabilize sparse Mixture-of-Experts routing.",
+      "dimension": "token_efficiency",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "yu_2025_dapo",
+      "target_id": "deepseek_2025_r1",
+      "edge_type": "improves",
+      "bottleneck": "Standard GRPO suffers rapid entropy collapse and wastes rollouts on all-correct or all-wrong zero-gradient prompt groups.",
+      "mechanism": "Combines asymmetric Clip-Higher (epsilon_high > epsilon_low), Dynamic Sampling of non-trivial groups, and token-level loss.",
+      "tradeoff": "Dynamic Sampling increases rollout generation overhead as accuracy climbs and still relies on token-level ratios.",
+      "dimension": "entropy_stability",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "zheng_2025_gspo",
+      "target_id": "shao_2024_grpo",
+      "edge_type": "replaces",
+      "bottleneck": "Token-level importance ratios in GRPO exhibit high variance under MoE expert-routing drift, causing catastrophic RL collapse.",
+      "mechanism": "Replaces token-level clipping with length-normalized sequence-level importance ratios aligned with sequence rewards.",
+      "tradeoff": "Coarse sequence-level clipping discards fine-grained token-level credit assignment on mixed-quality long traces.",
+      "dimension": "moe_rl_stability",
+      "confidence": 0.97,
+      "provenance": "curated"
+    },
+    {
+      "source_id": "liu_2025_prorl",
+      "target_id": "yu_2025_dapo",
+      "edge_type": "extends",
+      "bottleneck": "Short-horizon RL mainly sharpens pass@1 without expanding the model's pass@k reasoning frontier.",
+      "mechanism": "Combines prolonged RL horizons with periodic KL reference-policy resets to unlock novel reasoning strategies.",
+      "tradeoff": "Requires substantially higher GPU-hour training budgets and careful curriculum scheduling to avoid drift.",
+      "dimension": "exploration_frontier",
+      "confidence": 0.94,
+      "provenance": "curated"
+    }
+  ]
+}

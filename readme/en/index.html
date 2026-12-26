@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>README.md · Intern Atlas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #ffffff;
+      --surface: #f6f7f9;
+      --ink: #19212a;
+      --ink-secondary: #485361;
+      --ink-muted: #5b6574;
+      --hairline: #e1e5eb;
+      --accent: #2455b8;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .wordmark {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .workspace-link:hover { text-decoration: underline; }
+    .nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.is-active { color: var(--ink); }
+    .doc-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    .doc-shell h1, .doc-shell h2, .doc-shell h3, .doc-shell h4 {
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.3;
+      scroll-margin-top: 72px;
+    }
+    .doc-shell h1 { font-size: 32px; margin: 0 0 16px; }
+    .doc-shell h2 {
+      font-size: 22px;
+      margin: 40px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell h3 { font-size: 17px; margin: 28px 0 10px; }
+    .doc-shell p { margin: 0 0 16px; color: var(--ink); }
+    .doc-shell a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(36, 85, 184, 0.35); }
+    .doc-shell a:hover { text-decoration-color: var(--accent); }
+    .doc-shell img { max-width: 100%; height: auto; }
+    .doc-shell hr { border: none; border-top: 1px solid var(--hairline); margin: 32px 0; }
+    .doc-shell pre {
+      margin: 16px 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .doc-shell code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      background: var(--surface);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .doc-shell pre code { background: transparent; padding: 0; font-size: 13px; }
+    .doc-shell table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .doc-shell th, .doc-shell td {
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell th { font-weight: 600; color: var(--ink-secondary); border-bottom-width: 1.5px; }
+    .doc-shell td > a > img {
+      display: block;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+    }
+    .doc-shell td > p { margin: 8px 0 4px; line-height: 1.5; }
+    .doc-shell sub { font-size: 12.5px; color: var(--ink-secondary); }
+    .doc-shell blockquote {
+      margin: 18px 0;
+      padding: 2px 0 2px 16px;
+      border-left: 3px solid var(--hairline);
+      color: var(--ink-secondary);
+    }
+    .doc-shell details {
+      margin: 16px 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .doc-shell summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .doc-shell ul, .doc-shell ol { padding-left: 22px; margin: 0 0 16px; }
+    .doc-shell li { margin: 6px 0; }
+    .topbar-docs {
+      display: inline-flex;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 0 14px; gap: 10px; }
+      .topbar-docs { display: none; }
+      .doc-shell { padding: 24px 16px 56px; }
+      .doc-shell table { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="wordmark" href="../../">Intern Atlas</a>
+      <a class="workspace-link" href="../../">← Workspace</a>
+      <span class="topbar-docs"><a class="nav-link " href="../../docs/API_USAGE.html">API Usage</a><a class="nav-link " href="../../docs/LLM_TOOL_INTEGRATION.html">Agent Guide</a><a class="nav-link " href="../../docs/LOCAL_GRAPH_BUILDER.html">Builder Guide</a></span>
+    </div>
+    <div class="topbar-right">
+      <a class="nav-link" href="../../readme/">简体中文</a>
+      <a class="nav-link" href="https://github.com/OpenRaiser/Intern-Atlas" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-link" href="https://intern-atlas.opendatalab.org.cn/api/docs" target="_blank" rel="noopener">API</a>
+    </div>
+  </header>
+  <article class="doc-shell"><p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/logo-dark.svg"><img src="../../assets/logo.svg" width="350" alt="Intern Atlas"></picture></p>
+
+<p align="center"><strong>English</strong> · <a href="../../readme/">简体中文</a></p>
+
+<p align="center">Trace how a research method evolved through the papers that shaped it.</p>
+
+<p align="center"><strong><a href="https://intern-atlas.opendatalab.org.cn/">Browse the atlas ↗</a></strong> &nbsp; / &nbsp; <a href="https://openraiser.github.io/Intern-Atlas/">Web explorer ↗</a> &nbsp; / &nbsp; <a href="https://arxiv.org/abs/2604.28158">Paper</a> &nbsp; / &nbsp; <a href="https://huggingface.co/datasets/OpenRaiser/Intern-Atlas">Dataset</a> &nbsp; / &nbsp; <a href="../../docs/API_USAGE.html">API docs</a></p>
+
+<blockquote>
+<p><strong>Evidence boundary at a glance</strong> — Know which layer you are querying before citing claims:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Papers / Links</th>
+<th>How edges are produced</th>
+<th>Citation quotes (<code>contexts</code>)</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hosted Atlas (<code>--remote</code>)</strong></td>
+<td>~4.2M total nodes (1.03M full papers + external citation stubs), 9.41M typed links</td>
+<td>Full-corpus reference parsing + 2-stage LLM classification (70.4% audited edge-type accuracy) + SGT-MCTS</td>
+<td>Available on hosted service</td>
+<td>Broad literature lineage &amp; neighborhood surveys</td>
+</tr>
+<tr>
+<td><strong>Local LLM build</strong></td>
+<td>Your PDFs / <code>.bib</code> / arXiv</td>
+<td>Local reference/citation matching + LLM bottleneck/mechanism/trade-off extraction</td>
+<td>Grounded when PDF refs match (<code>llm_grounded</code>); abstract-only otherwise (<code>llm_abstract_only</code>)</td>
+<td>Project reading lists &amp; lab corpora</td>
+</tr>
+<tr>
+<td><strong>Local offline (<code>--no-llm</code>)</strong></td>
+<td>Your local files</td>
+<td>Curated JSON edges (<code>curated</code>) or terminology-overlap heuristics (<code>heuristic</code>)</td>
+<td>Only on curated/patched edges</td>
+<td>Zero-cost smoke tests &amp; curated lineage packs</td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<h2 id="web-explorer">Web explorer</h2>
+<p>Open directly in a browser — no install or API key needed:</p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention"><img src="../../assets/preview-hosted-dag.webp" alt="Time-aligned method lineage DAG on the hosted 4.2M-paper graph" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention">1. Time-Aligned Method Lineage DAG ↗</a></b><br>Follow how papers build on earlier work across years, color-coded by <code>improves</code>, <code>extends</code>, <code>replaces / adapts</code>, and <code>compares</code>.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1"><img src="../../assets/preview-bottleneck-mechanism.webp" alt="Bottleneck to mechanism evidence inspector for a selected link" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;select_edge=1">2. Bottleneck → Mechanism Inspector ↗</a></b><br>Click any directed link to read the prior limitation alongside the mechanism introduced by the later paper and its confidence score.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1"><img src="../../assets/preview-path-tracing.webp" alt="Multi-hop shortest evolution path traced from ConvNeXt V2 back to VGG" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=ConvNeXt+ResNet+VGG&amp;path=1">3. Multi-Hop Path Tracing (Shift + Click) ↗</a></b><br>Select a paper and <code>Shift</code>-click another (such as ConvNeXt V2 back to VGG) to isolate the shortest chain and inspect each step.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=pifold"><img src="../../assets/preview-paper-neighborhood.webp" alt="Paper-anchored neighborhood around PiFold in protein inverse folding" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=pifold">4. Paper-Anchored Neighborhood (e.g. PiFold) ↗</a></b><br>Search a specific paper or model name to center on the landmark work and map its precursors (GVP, ProteinMPNN) and follow-ups (KW-Design, Bridge-IF).</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges"><img src="../../assets/preview-typed-links.webp" alt="Multi-lineage atlas and typed relationship list with confidence scores" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=LoRA+QLoRA+DoRA+Adapter&amp;tab=edges">5. Multi-Lineage View &amp; Typed Link Browser ↗</a></b><br>Compare parallel research threads on one canvas and switch between <code>Papers</code>, <code>Links</code>, <code>Methods</code>, and <code>Timeline</code>.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1"><img src="../../assets/preview-agent-export.webp" alt="Grounded prompt context preview and JSON, CSV, Markdown, BibTeX export" /></a>
+      <p align="center"><sub><b><a href="https://openraiser.github.io/Intern-Atlas/?q=FlashAttention&amp;export=1">6. Grounded Agent Context &amp; Export ↗</a></b><br>Preview prompt context with paper IDs and typed links, copy it for a research agent, or download JSON, CSV, Markdown, and BibTeX (<code>.bib</code>).</sub></p>
+    </td>
+  </tr>
+</table>
+
+<h2 id="use-in-your-ai-agent">Use in Your AI Agent</h2>
+<p>
+  <img src="../../assets/icons/claudecode-color.svg" width="18" height="18" alt="Claude Code" /> <b>Claude Code</b> &nbsp;·&nbsp;
+  <img src="../../assets/icons/codex-color.svg" width="18" height="18" alt="Codex" /> <b>Codex</b> &nbsp;·&nbsp;
+  <img src="../../assets/icons/deepseek-color.svg" width="18" height="18" alt="DSH" /> <b>DSH</b> &nbsp;·&nbsp;
+  <img src="../../assets/icons/antigravity-color.svg" width="18" height="18" alt="AGY" /> <b>AGY</b> &nbsp;·&nbsp;
+  <img src="../../assets/icons/workbuddy-color.svg" width="18" height="18" alt="WorkBuddy" /> <b>WorkBuddy</b>
+</p>
+
+<p>Just send this prompt to your agent (requires Python <code>≥ 3.10</code>, no API key needed for the hosted graph):</p>
+<blockquote>
+<p>Clone <code>https://github.com/OpenRaiser/Intern-Atlas</code>, install it, set up its MCP server (<code>intern-atlas mcp --remote</code> for the hosted graph) following the repo instructions, and verify it works.</p>
+</blockquote>
+<p>Or install the lightweight core (<code>httpx</code> only — no PyMuPDF or FastAPI needed for <code>--remote</code>) and register the MCP server (replace <code>--remote</code> with <code>--db /path/to/outputs/curated.db</code> for a local SQLite graph):</p>
+<pre><code class="language-bash">git clone --depth 1 https://github.com/OpenRaiser/Intern-Atlas.git
+pip install -e ./Intern-Atlas
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;intern-atlas&quot;: {
+      &quot;command&quot;: &quot;intern-atlas&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;, &quot;--remote&quot;]
+    }
+  }
+}
+</code></pre>
+<p><strong>12 Built-in MCP Tools + 3 MCP Prompts</strong> (plus native <code>skills/intern-atlas/SKILL.md</code> installed via <code>intern-atlas setup --agent all</code>):
+- <strong>4 High-Level Composite Tools</strong> (share persistent <code>ResearchCase</code> <code>case_id@rev</code> so an agent finishes a full proposal stress-test + Related Work in 2 calls): <code>atlas_landscape</code> · <code>atlas_idea_radar</code> · <code>atlas_frontier</code> · <code>atlas_related_work</code>.
+- <strong>8 Granular Drill-Down Tools</strong>: <code>intern_atlas_evidence_context</code> (defaults to token-frugal <code>format="compact"</code>, supports <code>"full"</code> and <code>"prompt"</code>) · <code>intern_atlas_search_papers</code> · <code>intern_atlas_get_paper</code> · <code>intern_atlas_search_methods</code> · <code>intern_atlas_evolution_edges</code> · <code>intern_atlas_paper_neighborhood</code> · <code>intern_atlas_find_path</code> (<code>mode="bridge"|"lineage"</code>) · <code>intern_atlas_evolution_chain</code>.</p>
+<h3 id="live-atlas-growth-decision-workflows-20252026-frontier-atlases">Live Atlas Growth, Decision Workflows &amp; 2025–2026 Frontier Atlases</h3>
+<p>Grow a live <strong>"Method Git Log"</strong> for any emerging topic or arXiv/DOI seed in ~30 seconds (OpenAlex + arXiv with zero-LLM <code>1000 → 40</code> milestone core selection and a 5-paper reading path), slice HuggingFace datasets locally, or run Prior-Art Radar, Frontier Gaps, and LaTeX/BibTeX/Mermaid Paper Pack export right from the CLI:</p>
+<pre><code class="language-bash"># 1. Grow a live atlas from a seed paper or emerging topic (works with or without an LLM key)
+intern-atlas grow --seed 2501.12948 --topic &quot;Reasoning RL GRPO&quot; --out outputs/r1.db --no-llm
+
+# 2. Slice a topic subgraph from HuggingFace OpenRaiser/Intern-Atlas
+intern-atlas pull-hf --query &quot;FlashAttention&quot; --out outputs/hf_flash.db
+
+# 3. Stress-test an idea (collision radar + Reviewer-2 must-cite baselines), scan frontier gaps, and export Paper Pack
+intern-atlas build --input examples/atlases/reasoning_rl.json --out outputs/reasoning_rl.db --no-llm --max-pairs 0
+intern-atlas radar --db outputs/reasoning_rl.db --idea &quot;Remove length bias and use sequence-level importance ratios in GRPO for MoE reasoning&quot;
+intern-atlas gaps --db outputs/reasoning_rl.db
+intern-atlas pack --db outputs/reasoning_rl.db --topic &quot;Reasoning RL&quot; --out-dir outputs/paper_pack
+
+# 4. Install native Agent Skill for Claude Code, Codex, and Antigravity
+intern-atlas setup --agent all
+</code></pre>
+<p>Built-in 2025–2026 Frontier Atlases (1-click loadable in the Web Canvas under <strong>2026 Reasoning RL / Agentic Coding / World Models</strong>):
+- <a href="../../examples/atlases/reasoning_rl.json">examples/atlases/reasoning_rl.json</a> (<code>CoT → PRM / s1</code> vs <code>GRPO → DeepSeek-R1 → Dr. GRPO / DAPO / GSPO → ProRL</code>)
+- <a href="../../examples/atlases/agentic_coding.json">examples/atlases/agentic_coding.json</a> (<code>ReAct → SWE-agent / CodeAct / Agentless / OpenHands / SWE-smith → R2E-Gym</code>)
+- <a href="../../examples/atlases/world_models.json">examples/atlases/world_models.json</a> (<code>DiT → GameNGen / Genie / Wan2.1 → Matrix-Game 2.0 → DreamZero</code>)</p>
+<p><strong>Example Prompts</strong>:
+- <strong>Trace method lineage &amp; draft grounded Related Work</strong>: <em>"Trace how <code>FlashAttention</code> evolved from <code>Transformer</code>, listing each hop's paper ID, prior bottleneck, new mechanism, trade-off, confidence, and provenance, then draft a Related Work paragraph citing only verified IDs with BibTeX."</em>
+- <strong>Anchor neighborhood survey &amp; open-bottleneck audit</strong>: <em>"Expand the paper neighborhood around <code>PiFold</code> in protein inverse folding, compare its precursors (GVP, ProteinMPNN) against follow-up works by bottleneck and mechanism, and highlight two bottlenecks that have no recorded resolution within this retrieved evidence pack (marking unverified inferences clearly)."</em></p>
+<h2 id="quick-start">Quick start</h2>
+<p><strong>Install.</strong> Use Python 3.10 or later. Install the minimal core (<code>intern-atlas</code>) for CLI/MCP, add <code>[server]</code> for the local Web workspace, <code>[pdf]</code> for PDF ingestion, or <code>[all]</code> for everything:</p>
+<pre><code class="language-bash">git clone https://github.com/OpenRaiser/Intern-Atlas.git
+cd Intern-Atlas
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e &quot;.[all]&quot;
+</code></pre>
+<details>
+<summary>Install on Windows with PowerShell</summary>
+
+
+<pre><code class="language-powershell">git clone https://github.com/OpenRaiser/Intern-Atlas.git
+cd Intern-Atlas
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e &quot;.[all]&quot;
+</code></pre>
+
+
+From the repository root in this PowerShell session, replace the CLI executable `intern-atlas` with `.\.venv\Scripts\intern-atlas.exe`.
+
+</details>
+
+<p><strong>Build the graph.</strong> The <a href="../../examples/curated_lineage.json">sample file</a> lists 23 papers, their methods and the links between them. Use a fresh <code>outputs/curated.db</code> for this example.</p>
+<pre><code class="language-bash">intern-atlas build --input examples/curated_lineage.json --out outputs/curated.db --json outputs/curated.json --no-llm --max-pairs 0
+</code></pre>
+<p><code>--no-llm</code> skips model calls, so you don’t need an API key. <code>--max-pairs 0</code> tells the builder to use only the links in the file.</p>
+<blockquote>
+<p><strong>Expected result</strong>　23 papers · 25 method entries · 26 links.</p>
+</blockquote>
+<p><strong>Start the workspace.</strong></p>
+<pre><code class="language-bash">intern-atlas serve --db outputs/curated.db --host 127.0.0.1 --port 8000
+</code></pre>
+<p>Keep the server running and open <a href="../../">the local workspace</a>. Click the search box and pick <strong>Vision backbones</strong>. Select <strong>ConvNeXt V2</strong>, then hold <code>Shift</code> and click <strong>VGG</strong> to trace the path through ConvNeXt and ResNet.</p>
+<p>Click a link to read the sample’s notes on the problem and how the later paper addressed it. You can copy the context or download JSON, CSV, Markdown and BibTeX under <strong>Export</strong>.</p>
+<details>
+<summary>Try the rules on three abstracts</summary>
+
+<p align="center"><a href="../../examples/papers.txt"><picture><source media="(max-width: 600px)" srcset="../../assets/sample-index-mobile.webp"><img src="../../assets/sample-index.webp" width="800" alt="Sample abstracts: Attention Is All You Need (2017), LoRA (2021), and FlashAttention (2022)."></picture></a></p>
+
+
+<pre><code class="language-bash">intern-atlas build --input examples/papers.txt --out outputs/smoke.db --json outputs/smoke.json --no-llm
+</code></pre>
+
+
+With a new `outputs/smoke.db`, you get 3 papers, 4 method entries and 1 candidate link. The rules also pick up `Memory-Efficient Exact Attention`, a phrase in the FlashAttention title.
+
+In `outputs/smoke.json`, *FlashAttention* points to *Attention Is All You Need*. The papers share the method name `Transformer`, so the rule labels the link `extends` (score 0.61). The bottleneck and mechanism fields contain fixed text.
+
+</details>
+
+<details>
+<summary>Preview the local workspace with the three-abstract sample</summary>
+
+![Local evidence workspace after searching the three-abstract sample for FlashAttention](assets/local-workspace.webp)
+
+</details>
+
+<h2 id="build-from-your-own-papers">Build from your own papers</h2>
+<p>Set the API base URL, key and model in the terminal that will run the builder. The client appends <code>/chat/completions</code> to the base URL (legacy <code>S4S_LLM_*</code> and <code>OPENAI_*</code> variables also remain supported). In Bash:</p>
+<pre><code class="language-bash">export INTERN_ATLAS_LLM_BASE_URL=&quot;https://your-openai-compatible-host/v1&quot;
+export INTERN_ATLAS_LLM_API_KEY=&quot;YOUR_API_KEY&quot;
+export INTERN_ATLAS_LLM_MODELS=&quot;gpt-4o-mini&quot;
+</code></pre>
+<details>
+<summary>Set the same variables in PowerShell</summary>
+
+
+<pre><code class="language-powershell">$env:INTERN_ATLAS_LLM_BASE_URL = &quot;https://your-openai-compatible-host/v1&quot;
+$env:INTERN_ATLAS_LLM_API_KEY = &quot;YOUR_API_KEY&quot;
+$env:INTERN_ATLAS_LLM_MODELS = &quot;gpt-4o-mini&quot;
+</code></pre>
+
+
+The multiline CLI and curl examples below use Bash syntax. In PowerShell, enter CLI arguments on one line.
+
+</details>
+
+<p>Keep API keys, <code>.env</code> files, generated databases and PDF corpora out of version control.</p>
+<p>The builder extracts paper metadata (including publication year, authors, venue, and tail PDF References), prioritizes citation-grounded pairs with per-paper round-robin fairness up to <code>max_pairs</code> (default 120), and classifies each pair with retry backoff. Every edge records its <code>provenance</code> (<code>curated</code>, <code>llm_grounded</code>, <code>llm_abstract_only</code>, <code>heuristic</code>, or <code>patch</code>) plus any newly introduced <code>tradeoff</code>. <a href="src/intern_atlas/builder.py">Builder</a> · <a href="src/intern_atlas/cli.py">CLI defaults</a></p>
+<p>For fallback models, set <code>INTERN_ATLAS_LLM_MODELS</code> to a comma-separated list such as <code>model-a,model-b,model-c</code>.</p>
+<p><strong>From a folder of PDFs.</strong> This example reads up to eight pages per paper and makes up to six model requests at a time. On later runs, the builder reuses saved responses for matching papers and pairs.</p>
+<pre><code class="language-bash">intern-atlas build \
+  --pdf-dir ./papers \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json \
+  --max-pdf-pages 8 \
+  --concurrency 6 \
+  --cache-dir outputs/cache
+</code></pre>
+<p><strong>From BibTeX, arXiv IDs, or text files.</strong></p>
+<pre><code class="language-bash">intern-atlas build \
+  --input refs.bib \
+  --arxiv 1706.03762 --arxiv 2205.14135 \
+  --out outputs/local_graph.db \
+  --json outputs/local_graph.json
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Expected layout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PDF</td>
+<td>A directory of papers passed to <code>--pdf-dir</code></td>
+</tr>
+<tr>
+<td>BibTeX (<code>.bib</code>)</td>
+<td><code>@inproceedings</code> or <code>@article</code> entries passed to <code>--input</code></td>
+</tr>
+<tr>
+<td>arXiv (<code>--arxiv</code>)</td>
+<td>One or more arXiv IDs or URLs fetched from the arXiv Atom API</td>
+</tr>
+<tr>
+<td>TXT</td>
+<td>Repeated <code>Title:</code>, <code>Year:</code> and <code>Abstract:</code> blocks</td>
+</tr>
+<tr>
+<td>JSON</td>
+<td>Paper records with optional per-paper <code>methods</code> and top-level <code>edges</code></td>
+</tr>
+<tr>
+<td>JSONL</td>
+<td>One paper record per line with optional <code>methods</code></td>
+</tr>
+<tr>
+<td>CSV</td>
+<td>At least <code>title</code> and <code>abstract</code> columns</td>
+</tr>
+</tbody>
+</table>
+<p>Use a fresh <code>--out</code> path for a clean build. Pass <code>--cache-dir</code> to reuse saved model responses across runs, and <code>--json</code> to write a JSON copy alongside the database. <a href="../../docs/LOCAL_GRAPH_BUILDER.html">Local graph builder guide</a></p>
+<details>
+<summary><strong>Inside the SQLite graph</strong></summary>
+
+| Table | What you can trace |
+| --- | --- |
+| `papers` / `papers_fts` | Source papers, metadata and full-text search index |
+| `methods` / `methods_fts` | Normalized method names and method lookup index |
+| `method_aliases` | Normalized lookup keys and display names from local method mentions |
+| `paper_methods` | Which papers introduce, use, extend or compare a method |
+| `citations` | Typed links between papers (`extends`, `improves`, `replaces`, `adapts`, `combines`, `uses_component`, `compares`) |
+
+</details>
+
+<h2 id="retrieve-evidence-locally">Retrieve evidence locally</h2>
+<p>Leave the sample server running. In a second Bash terminal, query the same database:</p>
+<pre><code class="language-bash">curl -X POST &quot;http://127.0.0.1:8000/api/v1/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;FlashAttention&quot;,&quot;mode&quot;:&quot;balanced&quot;}'
+</code></pre>
+<p>The query returns five papers in <code>papers</code> and five links in <code>method_edges</code>. The link from <em>FlashAttention</em> to <em>Attention Is All You Need</em> carries the label <code>improves</code> from the sample file. <code>suggested_prompt_context</code> gives a text summary of the results. On your own corpus, add filters such as <code>year_from</code> or limits such as <code>max_papers</code> to the request.</p>
+<p>To switch to a database you built from your own papers, stop the sample server with Ctrl+C in its original terminal. Then run:</p>
+<pre><code class="language-bash">intern-atlas serve --db outputs/local_graph.db --host 127.0.0.1 --port 8000
+</code></pre>
+<p><a href="../../">Browser workspace</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/docs">Interactive API docs</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/health">Health</a> · <a href="https://intern-atlas.opendatalab.org.cn/api/stats">Graph statistics</a></p>
+<details>
+<summary><strong>Paper search, method search and agent integration</strong></summary>
+
+
+<pre><code class="language-bash">curl &quot;http://127.0.0.1:8000/api/papers/search?q=attention&quot;
+curl &quot;http://127.0.0.1:8000/api/methods?q=Transformer&quot;
+curl -X POST &quot;http://127.0.0.1:8000/api/assist/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;max_nodes&quot;:80}'
+</code></pre>
+
+
+Use the versioned endpoints when connecting an LLM or research agent.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/v1/health` | Check the local API and whether the full-text index is present |
+| `POST /api/v1/evidence/context` | Assemble evidence for a research query |
+| `GET /api/v1/methods/search` | Look up a method name |
+| `GET /api/v1/evolution/edges` | Find relationships between papers |
+| `GET /api/v1/papers/{paper_id}/neighborhood` | Inspect incoming and outgoing links around one paper |
+| `GET /api/v1/papers/{paper_id}/ancestry` | Follow outgoing links to earlier papers |
+| `GET /api/v1/papers/{paper_id}/branch` | Follow incoming links to later papers |
+| `GET /api/v1/path` | Find the shortest path between two papers |
+| `GET /api/v1/llm/tools` | Inspect the machine-readable tool manifest |
+
+Retrieval controls include mode, year range, edge type, method, graph depth and limits on papers and edges. [LLM tool integration guide](docs/LLM_TOOL_INTEGRATION.md)
+
+</details>
+
+<h3 id="query-the-graph-with-mcp">Query the graph with MCP</h3>
+<p>The MCP server communicates over standard input and output. If your client uses <code>mcpServers</code>, set the database path in this example to the absolute path of <code>outputs/curated.db</code>.</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;intern-atlas&quot;: {
+      &quot;command&quot;: &quot;intern-atlas&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;, &quot;--db&quot;, &quot;/path/to/outputs/curated.db&quot;]
+    }
+  }
+}
+</code></pre>
+<p>If your client can’t find <code>intern-atlas</code>, set <code>command</code> to the executable’s full path. Use <code>tools/list</code> to see the six tools. To query the hosted graph, set <code>args</code> to <code>["mcp", "--remote"]</code>.</p>
+<h2 id="query-the-hosted-graph">Query the hosted graph</h2>
+<p>After installation, the CLI targets the public service by default. Run these commands directly to search the hosted graph and retrieve an evolution chain.</p>
+<pre><code class="language-bash">intern-atlas remote health
+intern-atlas remote search &quot;FlashAttention&quot; --include-subgraph
+intern-atlas remote chain &quot;attention&quot; --max-chains 5
+</code></pre>
+<details>
+<summary><strong>Evidence retrieval, idea generation and evaluation</strong></summary>
+
+
+<pre><code class="language-bash">intern-atlas remote evidence &quot;efficient long-context attention&quot;
+
+intern-atlas remote context &quot;efficient long-context attention&quot;
+
+intern-atlas remote methods &quot;Transformer&quot;
+
+intern-atlas remote edges --method attention --limit 20
+
+intern-atlas remote ideas &quot;long-context efficient attention&quot; --use-llm
+
+intern-atlas remote eval \
+  &quot;Use FlashAttention and LoRA for parameter-efficient vision transformer tuning.&quot;
+</code></pre>
+
+
+
+<pre><code class="language-bash">intern-atlas remote query &quot;efficient attention&quot; --max-nodes 80
+</code></pre>
+
+
+</details>
+
+<details>
+<summary><strong>Use your own deployment or connect through the browser</strong></summary>
+
+To use a different deployment, set its URL. Set the API key only if that deployment requires authentication.
+
+
+<pre><code class="language-bash">export INTERN_ATLAS_REMOTE_BASE_URL=&quot;https://your-host.example.com/api&quot;
+export INTERN_ATLAS_API_KEY=&quot;YOUR_ATLAS_API_KEY&quot;
+</code></pre>
+
+
+To override the endpoint once, pass `--base-url` after the remote subcommand, for example `intern-atlas remote health --base-url https://your-host.example.com/api`. If the public demo returns an upstream error, point the client at your own deployment.
+
+In the local workspace, switch the source to **Hosted** in the header, then open **Filters** to enter the base URL and optional key. The workspace sends requests through the local FastAPI proxy. To use that proxy directly, run the local server and call:
+
+
+<pre><code class="language-bash">curl -X POST &quot;http://127.0.0.1:8000/api/v1/remote/evidence/context&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;query&quot;:&quot;efficient attention&quot;,&quot;mode&quot;:&quot;deep&quot;,&quot;base_url&quot;:&quot;https://intern-atlas.opendatalab.org.cn/&quot;}'
+</code></pre>
+
+
+</details>
+
+<p><a href="https://jcnc4nyy2d5p.feishu.cn/wiki/EL1sw9XqAizaCYkGoxpcPAoNnKc">Hosted API reference</a> · <a href="../../docs/API_USAGE.html">Endpoint guide and Python examples</a></p>
+<p align="center"><img src="../../assets/paper-bridge.webp" width="440" alt="An ant crosses a folded blue paper bridge between two loose pages."></p>
+
+<h2 id="how-the-research-graph-works">How the research graph works</h2>
+<p align="center"><a href="https://arxiv.org/abs/1512.03385"><img src="../../assets/resnet-excerpt.svg" width="680" alt="The ResNet abstract opens with “Deeper neural networks are more difficult to train.”"></a></p>
+
+<h3 id="which-graph-are-you-inspecting">Which graph are you inspecting?</h3>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Where a link comes from</th>
+<th>How to interpret it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local <code>--no-llm</code> output</td>
+<td>A rule compares pairs of supplied papers</td>
+<td>Inspect the two inputs and the score. A row in <code>citations</code> can exist without a parsed bibliographic citation.</td>
+</tr>
+<tr>
+<td>Local model-assisted output</td>
+<td>A model classifies shortlisted pairs from paper summaries, with per-pair heuristic fallback on errors</td>
+<td>Inspect the descriptions against your papers. The local writer initializes <code>contexts_json</code> as an empty list.</td>
+</tr>
+<tr>
+<td>Research graph in the paper</td>
+<td>References resolved from the corpus, classified using the citing text and enriched with evidence</td>
+<td>Use the source passage to assess whether the reported relation and its direction are justified.</td>
+</tr>
+</tbody>
+</table>
+<p><a href="src/intern_atlas/builder.py">Local pair classifier</a> · <a href="src/intern_atlas/db.py">SQLite writer &amp; schema migrations</a> · <a href="https://arxiv.org/html/2604.28158v2#S3.SS2">Research pipeline</a></p>
+<p>You can reproduce the difference between <strong>shortest-hop bridge search</strong> (<code>mode=bridge</code>, which skips intermediate milestones like ResNeXt when a direct citation shortcut exists) and <strong>mechanism-covering lineage recovery</strong> (<code>mode=lineage</code>), or apply auditable JSONL community corrections:</p>
+<pre><code class="language-bash">intern-atlas build --input examples/benchmark_lineages.json --out outputs/bench.db --no-llm --max-pairs 0
+intern-atlas eval-lineage --db outputs/bench.db --benchmark examples/benchmark_lineages.json --mode both
+intern-atlas patch --db outputs/curated.db --patch examples/sample_patch.jsonl
+</code></pre>
+<h3 id="from-a-citation-to-a-traversable-edge">From a citation to a traversable edge</h3>
+<p>When a paper cites an older architecture as a baseline, Intern Atlas labels the citation <code>compares</code>. When the authors build on that architecture, the citation may lead to an earlier method in its lineage.</p>
+<ol>
+<li><strong>Resolve the entities.</strong> Alias resolution maps different names for a method to one canonical node. A citation to a work outside the corpus can terminate at a stub. The authors report 1,030,314 papers, 8,155 canonical methods and 9,410,201 typed edges in the research graph. <a href="https://arxiv.org/html/2604.28158v2#S3.SS2">Graph construction</a></li>
+<li><strong>Classify the citation.</strong> The first model pass reads the citing text and references. Lineage search follows four labels: <code>extends</code>, <code>improves</code>, <code>replaces</code> and <code>adapts</code>. The remaining labels record component reuse, comparisons and background. <a href="https://arxiv.org/html/2604.28158v2#A1.T5">Edge definitions</a></li>
+<li><strong>Attach the evidence.</strong> For each non-background candidate, a second pass extracts the bottleneck, mechanism and trade-off, along with a confidence score. A validator checks the quoted spans against the citing text. In the authors’ audit, the production model assigned the correct edge type in <strong>70.4%</strong> of cases. <a href="https://arxiv.org/html/2604.28158v2#A1.SS3">Extraction protocol</a> · <a href="https://arxiv.org/html/2604.28158v2#A6">Limitations</a></li>
+</ol>
+<p><strong>Component reuse.</strong> If method B uses module A, the method graph stores A → B as <code>component_of</code>. Citations labeled <code>compares</code> remain available for retrieval. <a href="https://arxiv.org/html/2604.28158v2#A1.T6">Projection rules, Table 6</a></p>
+<h3 id="how-a-branch-gets-selected">How a branch gets selected</h3>
+<p>At a method with several eligible neighbors, SGT-MCTS balances promising routes with less visited ones. It adds a graph-specific term to the usual UCT score:</p>
+<p><code>selection score = UCT + 0.5 × edge confidence × temporal coherence</code></p>
+<p>For example, take two hypothetical edges with confidence 0.8 and the same UCT score. A two-year gap contributes <strong>0.40</strong> to selection. A five-year gap contributes <strong>0.32</strong>. The preference can change which branch gets explored first. Because the time prior was calibrated on post-2015 AI work, a field with longer research cycles could warrant different weights. <a href="https://arxiv.org/html/2604.28158v2#S3.SS3.SSS1">Selection rule</a> · <a href="https://arxiv.org/html/2604.28158v2#A2">Parameters</a></p>
+<p align="center"><img src="../../assets/branch-choice.png" width="620" alt="With equal confidence and UCT scores, a two-year gap adds 0.40 and a five-year gap adds 0.32."></p>
+
+<p>SGT-MCTS runs 200 iterations per seed in each direction. It joins backward and forward paths and ranks them by length, mean edge confidence and visit count. To explore another route at a fork, it masks edges already covered and searches again with half the budget. <a href="https://arxiv.org/html/2604.28158v2#A2">Search procedure</a></p>
+<h3 id="case-study-from-convnext-v2-to-vgg">Case study: from ConvNeXt V2 to VGG</h3>
+<p><strong>Start from ConvNeXt V2. Can you trace it back to VGG?</strong> Three searches start from the same method. Beam search reaches ResNet via Highway Networks and recovers ResNeXt, ConvNeXt and ConvNeXt V2. Its path omits VGG. Random walk finds ResNet and misses ResNeXt. SGT-MCTS recovers all five reference methods in order. <a href="https://arxiv.org/html/2604.28158v2#A5.T8">ConvNet case study, Table 8</a></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../../assets/search-scorecard.png"><img src="../../assets/search-scorecard.webp" width="460" alt="Reference methods recovered in the ConvNeXt V2 case: SGT-MCTS five of five, beam search four, random walk three. Extra results are omitted."></picture></p>
+
+<p>Each blue mark is a match to one of the five reference methods. The SGT-MCTS path also includes Caffe before VGG and a downstream recognition paper after ConvNeXt V2.</p>
+<h3 id="what-the-benchmark-measures">What the benchmark measures</h3>
+<p>The benchmark contains 133 reference chains from 30 surveys. An LLM extracted candidate chains, and domain researchers checked method names, relations and their direction against the surveys. <a href="https://arxiv.org/html/2604.28158v2#A4.SS1">Benchmark construction</a></p>
+<p><strong>Graph coverage.</strong> Intern Atlas matched 91.0% of reference nodes. For 89.7% of reference relations, the authors found a directed path between the two endpoints. That path can pass through intermediate methods. <a href="https://arxiv.org/html/2604.28158v2#S4.SS1">Graph quality</a></p>
+<p><strong>Lineage search.</strong> Edge recall counts adjacent steps recovered from a reference chain. SGT-MCTS scored 79.0 and Beam@10 scored 23.2, a difference of <strong>55.8 points</strong>. <a href="https://arxiv.org/html/2604.28158v2#S4.T1">All configurations, Table 1</a></p>
+<table>
+<thead>
+<tr>
+<th>Search</th>
+<th style="text-align: right;">Node recall (NR)</th>
+<th style="text-align: right;">Edge recall (ER)</th>
+<th style="text-align: right;">Chain alignment score (CAS)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Beam, width 10</td>
+<td style="text-align: right;">44.9</td>
+<td style="text-align: right;">23.2</td>
+<td style="text-align: right;">44.9</td>
+</tr>
+<tr>
+<td>SGT-MCTS</td>
+<td style="text-align: right;">84.8</td>
+<td style="text-align: right;">79.0</td>
+<td style="text-align: right;">84.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-a-research-agent-can-do-with-the-evidence">What a research agent can do with the evidence</h3>
+<p><strong>Idea evaluation.</strong> The evaluator scores novelty, feasibility, significance, validity and clarity. On 100 idea profiles rated by 10 AI PhD researchers, the Spearman correlation with expert overall ratings was <strong>0.81</strong> for Intern Atlas and <strong>0.58</strong> for the LLM-only judge. <a href="https://arxiv.org/html/2604.28158v2#S4.SS2">Idea evaluation</a></p>
+<p><strong>Idea generation.</strong> The generator can propose a way to address an open bottleneck or revisit a recurring trade-off. Each proposal identifies a graph edge, quotes its stored bottleneck and explains why the problem remains open. If the quote fails an exact match, the pipeline builds a fallback proposal from the stored evidence. <a href="https://arxiv.org/html/2604.28158v2#S3.SS3.SSS3">Generation procedure</a></p>
+<p>Across 100 questions, the authors kept the generation pipeline fixed and varied its source material. Their idea evaluator gave Intern Atlas a mean overall score of <strong>7.20</strong>, followed by Semantic Scholar (6.18), BM25 retrieval (6.15), OpenAlex (6.03) and generation without external knowledge (5.78). <a href="https://arxiv.org/html/2604.28158v2#S4.T3">Experiment and Table 3</a></p>
+<p>In the separate blind expert comparison, the authors report an <strong>81% overall win rate</strong> against BM25. Experts could choose either anonymized proposal or declare a tie. <a href="https://arxiv.org/html/2604.28158v2#S4.F5">Figure 5b</a> · <a href="https://arxiv.org/html/2604.28158v2#A4.SS4">Expert protocol</a></p>
+<p>To explore a lineage, try the <a href="#query-the-hosted-graph">hosted chain and evidence queries</a>.</p>
+<h2 id="citation">Citation</h2>
+<pre><code class="language-bibtex">@inproceedings{wu2026internatlas,
+  title={Intern-Atlas: A Methodological Evolution Graph as Research Infrastructure for {AI} Scientists},
+  author={Yujun Wu and Dongxu Zhang and Xinchen Li and Yiling Duan and Jinhang Xu and Yumou Liu and Jiabao Pan and Qiyuan Zhu and Xuanhe Zhou and Jingxuan Wei and Siyuan Li and Jintao Chen and Conghui He and Cheng Tan},
+  booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+  year={2026},
+  url={https://openreview.net/forum?id=PBFQonL9J2}
+}
+</code></pre>
+<h2 id="license">License</h2>
+<p>The toolkit is distributed under the <a href="../../LICENSE">MIT License</a>.</p>
+<p align="right"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../../assets/one-more-paper.webp"><img src="../../assets/paper-ant-walk.webp" width="390" alt="An ant carries a note across the margin."></picture></p></article>
+</body>
+</html>
